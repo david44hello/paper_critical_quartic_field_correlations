@@ -23,7 +23,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 /-!
 # Step 5 (Section 4): Lemma 3 (Exclusion of a local Coulomb limit)
 
-Proves `lemma_3_proved : Lemma3Conclusion S`:
+Proves `lemma_3_proved : Lemma3Conclusion S.criticalLaw`:
 Suppose an accumulation law `ν` of `X_R / √A(R)` has radial displacement density `k(t) = a₀ / t`
 a.e. on `(0, b₀)` (`a₀, b₀ > 0`). Rescaling `b₀ = 1`, place three smooth probability densities
 `q₂, q₃, q₄` in `η`-balls centered at `-d e₁/2, 0, d e₁/2` (segment `S₀`, `0 < d < 1/100`,
@@ -3474,7 +3474,7 @@ theorem lemma_3_proved
     (hG : Goel287Inputs S)
     (hPW : PeroniWeberInputs S hG)
     (hStd : StandardAnalysisInputs) :
-    Lemma3Conclusion S := by
+    Lemma3Conclusion S.criticalLaw := by
   intro G hrepG ν hacc k hrepk
   rintro ⟨a₀, b₀, ha₀, hb₀, hk_ae⟩
   obtain ⟨st1⟩ := step1_transfer S hZ hK hH hG

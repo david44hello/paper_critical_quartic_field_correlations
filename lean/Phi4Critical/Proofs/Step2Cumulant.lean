@@ -372,7 +372,7 @@ private lemma torus_comp_sitePos (S : Phi4Setup) (hZ : ZhaoInputs S) :
       else
         sitePos n halfL z i
     have hx'_cell : S.S_cell n halfL x' = S.S_lat n halfL z := by
-      unfold Phi4Setup.S_cell cellFillTorus
+      unfold Phi4Data.S_cell cellFillTorus
       congr 1; ext i
       dsimp only [x']
       split_ifs with hneg
@@ -527,7 +527,7 @@ private lemma round_on_latCell (n halfL : ℕ) (z : LatSite n halfL) {x : E3}
 private lemma cellFillInt_eq_on_latCell (S : Phi4Setup) (n halfL : ℕ) (z : LatSite n halfL)
     {x : E3} (hx : x ∈ latCell n halfL z) :
     S.G_a_cell n x = S.G_a_cell n (sitePos n halfL z) := by
-  unfold Phi4Setup.G_a_cell cellFillInt
+  unfold Phi4Data.G_a_cell cellFillInt
   congr 1; ext i
   rw [round_on_latCell n halfL z hx i, sitePos_apply, mul_div_cancel_left₀ _ (mesh_pos n).ne',
     round_intCast]
@@ -805,7 +805,7 @@ private lemma measurable_round : Measurable (round : ℝ → ℤ) := by
   exact hord.measurableSet
 
 private lemma G_a_cell_measurable (S : Phi4Setup) (n : ℕ) : Measurable (S.G_a_cell n) := by
-  unfold Phi4Setup.G_a_cell cellFillInt
+  unfold Phi4Data.G_a_cell cellFillInt
   have hcoord : Measurable (fun x : E3 => fun i : Fin 3 => round (x i / mesh n)) :=
     measurable_pi_iff.mpr fun i =>
       measurable_round.comp (((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).measurable).div_const _)
@@ -1083,7 +1083,7 @@ private lemma mesh_limit_torus_bc (S : Phi4Setup) (hG : Goel287Inputs S)
         -latticeAction n hL S.lam (S.b_c n) φ =
         -((S.d_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2 +
           (-latticeAction n hL S.lam (1 + S.mu_c + S.B_a n) φ) := fun φ => by
-      unfold latticeAction Phi4Setup.d_a
+      unfold latticeAction Phi4Data.d_a
       have hsum : (mesh n) ^ 3 * ∑ x : LatSite n hL, (S.lam * (φ x) ^ 4 + (S.b_c n / 2) * (φ x) ^ 2) -
           (mesh n) ^ 3 * ∑ x : LatSite n hL, (S.lam * (φ x) ^ 4 + ((1 + S.mu_c + S.B_a n) / 2) * (φ x) ^ 2) =
           ((S.b_c n - 1 - S.B_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x : LatSite n hL, (φ x) ^ 2 := by
@@ -1350,7 +1350,7 @@ private lemma uniform_lattice_var_bound (S : Phi4Setup) (hZ : ZhaoInputs S) (hG 
           hsub (fun z _ p hp => (cellFillInt_eq_on_latCell S n hL z hp).ge)
         have hInt_eq : ∫ p in cube (2 * R + 1), S.G_a_cell n p =
             (2 * R + 1) ^ 3 * S.A_a n (2 * R + 1) := by
-          unfold Phi4Setup.A_a cubeAverage
+          unfold Phi4Data.A_a cubeAverage
           have hpos : 0 < 2 * R + 1 := by positivity
           rw [← mul_assoc, ← Real.rpow_natCast (2 * R + 1) 3, ← Real.rpow_add hpos]
           norm_num
@@ -1622,7 +1622,7 @@ private lemma two_stage_prod_moment_tendsto (S : Phi4Setup)
       ⟨by rw [Measure.map_apply hY_cont.measurable MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
     have hweak2 : ∀ Ψ : BoundedContinuousFunction ℝ ℝ,
         Tendsto (fun j => ∫ t : ℝ, Ψ t ∂(μ_k j)) atTop (𝓝 (∫ t : ℝ, Ψ t ∂μ_crit)) := fun Ψ => by
-      have hbase := hG.volume_limit_critical m f hsupp (liftBCF Ψ)
+      have hbase := S.volume_limit_critical m f hsupp (liftBCF Ψ)
       have hshift := hbase.comp (tendsto_add_atTop_nat k₀)
       have hL' : ∀ j, ∫ t : ℝ, Ψ t ∂(μ_k j) =
           ∫ ξ, liftBCF Ψ (fun i => ξ (f i)) ∂(S.torusLaw (j + k₀) S.mu_c).toMeasure := fun j =>

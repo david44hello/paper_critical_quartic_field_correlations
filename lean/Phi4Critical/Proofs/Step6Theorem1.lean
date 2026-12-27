@@ -19,7 +19,7 @@ Complete proof (all steps proved in this module):
 2. `lower_power_bound`: compactness (`Step3Tightness.rescaled_compact_A`) +
    `Step4Lemma2.transverse_gaussian_monotonicity` + `Step5Lemma3.lemma_3_proved` ->
    uniform halving gap -> `dyadic_lower_power`.
-3. `theorem_1_proved`: assembles all conclusions of `Theorem1Conclusion S fStar`, including
+3. `theorem_1_proved`: assembles all conclusions of `Theorem1Conclusion S.criticalLaw fStar`, including
    the abstract's pointwise a.e. decay corollary at large distances (`1 ≤ ‖x‖`).
 -/
 
@@ -348,9 +348,9 @@ theorem theorem_1_proved
     (hPW : PeroniWeberInputs S hG)
     (hStd : StandardAnalysisInputs)
     (fStar : RealTest) (hfStar : IsProfile fStar) :
-    Theorem1Conclusion S fStar := by
+    Theorem1Conclusion S.criticalLaw fStar := by
   obtain ⟨st1⟩ := step1_transfer S hZ hK hH hG
-  refine ⟨st1.G, st1.hrep, ?_, st1.hG_comp, st1.hV_comp fStar hfStar, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨st1.G, st1.hrep, ?_, st1.hG_comp, st1.hV_comp fStar hfStar, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- 0 < A(r), 0 < V_r, MemLp 2
     obtain ⟨cV, CV, hcV, _, hV⟩ := st1.hV_comp fStar hfStar
     intro r hr
@@ -404,7 +404,9 @@ theorem theorem_1_proved
     intro f₁ f₂ f₃ f₄ hf₁ hf₂ hf₃ hf₄
     exact fourth_cumulant_two_sided S hZ hK hH hG st1 fStar hfStar f₁ f₂ f₃ f₄ hf₁ hf₂ hf₃ hf₄
   · -- Tightness of X_r / √V_r for r ≥ 1
-    exact rescaled_tight_V S hG hStd st1 fStar hfStar
+    exact (rescaled_tight_V S hG hStd st1 fStar hfStar).1
+  · -- These laws have at least one accumulation law at diverging scales.
+    exact (rescaled_tight_V S hG hStd st1 fStar hfStar).2
   · -- Strict non-Gaussianity of every accumulation law of X_r / √V_r
     intro ν hν g₁ g₂ g₃ g₄ hg₁ hg₂ hg₃ hg₄
     exact accumulation_nongaussian_V S hZ hK hH hG st1 fStar hfStar ν hν g₁ g₂ g₃ g₄ hg₁ hg₂ hg₃ hg₄

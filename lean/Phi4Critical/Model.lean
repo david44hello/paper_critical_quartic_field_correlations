@@ -1,6 +1,8 @@
 -- Copyright (C) Dave Goel 2026--now. See LICENSE.
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
@@ -20,23 +22,13 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 # Critical continuum phi^4_3 model, external inputs, and main theorem definitions
 
 All public definitions and external input structures for the compared results
-(Theorem 1.1, Lemma 4.1, and Lemma 4.2 of version 1 of the paper) stand in this
+(Theorem 1.1, Lemma 4.1, and Lemma 4.2 of version 2 of the paper) stand in this
 single module so that `RegistryChallenge.lean` uses the exact same definition
 order and terms.
 
-External cited preprints ([Z] Zhao, [K] Goel 261-K, [H] Huang, [G] Goel 287,
-[PW] Peroni--Weber) and two model-independent standard nuclear-space compactness
-theorems absent from Mathlib (Minlos--Levy tightness and Prokhorov product
-compactness) are stated as explicit named hypotheses. Three fields of
-`Goel287Inputs` go beyond `[G]` verbatim as modeling strengthenings:
-(i) `torus_mesh_weak_limit` assumes weak mesh convergence and tightness of the
-zero-extended torus laws on `TemperedField = 𝓢'(ℝ³)` for all real masses (stronger
-than `[G, Proposition 3.2]` in `H⁻³(𝕋_L³)`);
-(ii) `traceMap` fixes a single mass-independent Borel trace map across all real
-masses (a step derived in Section 4 of the paper from cross-mass equivalence); and
-(iii) `collarApprox_transport` and `collarApprox_tendsto_ae` assume a globally
-`E(3)`-equivariant a.e.-convergent collar approximation family (packaging and
-strengthening Section 4's transported-approximation step beyond `[G, Lemma 3.3]`).
+All external results are explicit inputs. The real shift bound, the periodic
+field limit, and the transport of conditional predictions are proved in Lean.
+The continuation uses a fixed exterior collar and mass-specific sharp traces.
 -/
 
 @[expose] public section
@@ -277,13 +269,6 @@ def latticeGibbsMeasure (n halfL : ℕ) (lam b : ℝ) : Measure (LatSite n halfL
 def latticeSmear (n halfL : ℕ) (f : RealTest) (φ : LatSite n halfL → ℝ) : ℝ :=
   (mesh n) ^ 3 * ∑ x : LatSite n halfL, f (sitePos n halfL x) * φ x
 
-/-- Atomic tempered distribution associated to a lattice configuration `φ`. -/
-def latticeToField (n halfL : ℕ) (φ : LatSite n halfL → ℝ) : TemperedField :=
-  ∑ x : LatSite n halfL,
-    ((mesh n) ^ 3 * φ x) •
-      (BoundedContinuousFunction.evalCLM ℝ (sitePos n halfL x)).comp
-        (SchwartzMap.toBoundedContinuousFunctionCLM ℝ E3 ℝ)
-
 /-- Periodic lattice two-point function `S_{n,L,b}(x) = E[φ(0) φ(x)]`. -/
 def latticeTwoPoint (n halfL : ℕ) (lam b : ℝ) (x : LatSite n halfL) : ℝ :=
   ∫ φ : LatSite n halfL → ℝ, φ 0 * φ x ∂(latticeGibbsMeasure n halfL lam b)
@@ -317,13 +302,54 @@ def latticeNegHalfCum4 (n halfL : ℕ) (lam b : ℝ)
 /-- Half-side index for dyadic torus side `2^(k+1) = 2 * (2^k)`. -/
 def dyadicHalf (k : ℕ) : ℕ := 2 ^ k - 1
 
+/-! The deterministic Sobolev coordinates of [G, §1.1, Proposition 3.2].
+Take V = H³ on the torus, with H⁻³ its Polish dual. Periodizing a Schwartz test
+gives a continuous linear map into V. Its dual gives a periodic distribution on
+Euclidean space. No zero extension across a face is used. -/
+structure TorusFrame (k : ℕ) where
+  V : Type
+  [group : NormedAddCommGroup V]
+  [space : NormedSpace ℝ V]
+  [polish : PolishSpace (StrongDual ℝ V)]
+  point : E3 → StrongDual ℝ V
+  periodize : RealTest →L[ℝ] V
+  /-- On these tests only the central copy can contribute at a lattice site. -/
+  central : ∀ (n : ℕ) (x : LatSite n (dyadicHalf k)) (f : RealTest),
+    tsupport (f : E3 → ℝ) ⊆ cube ((evenSide (dyadicHalf k) : ℝ) / 4) →
+      point (sitePos n (dyadicHalf k) x) (periodize f) = f (sitePos n (dyadicHalf k) x)
+
+attribute [instance] TorusFrame.group TorusFrame.space TorusFrame.polish
+
+namespace TorusFrame
+
+variable {k : ℕ} (H : TorusFrame k)
+
+/-- H⁻³ on the torus, with the Borel sigma-field. -/
+abbrev State := StrongDual ℝ H.V
+
+instance : MeasurableSpace H.State := borel H.State
+instance : BorelSpace H.State := ⟨rfl⟩
+
+/-- Continuous periodic extension by transposition. -/
+def periodic : H.State →L[ℝ] TemperedField := ContinuousLinearMap.precomp ℝ H.periodize
+
+/-- The atomic field on the full torus in [G], before passage to the limit. -/
+def atomic (n : ℕ) (φ : LatSite n (dyadicHalf k) → ℝ) : H.State :=
+  ∑ x, ((mesh n) ^ 3 * φ x) • H.point (sitePos n (dyadicHalf k) x)
+
+/-- The periodic field used jointly with the full centered square. -/
+def latticeField (n : ℕ) (φ : LatSite n (dyadicHalf k) → ℝ) : TemperedField :=
+  H.periodic (H.atomic n φ)
+
+end TorusFrame
+
 /-! ## 4. Setup and external cited preprint hypotheses -/
 
 /-- The `ϕ⁴₃` continuum and lattice objects of Section 1 and Section 2 (coupling `λ > 0`,
 counterterms `B_a, C_a(0)`, infinite-lattice critical bare mass `b_c(a)` and free-lattice
 two-point function `G_a`, critical renormalized mass `μ_c`, continuum torus laws `T_{L,m}`
-for dyadic side `L = 2^(k+1)`, and the critical zero-field continuum law `Φ`). -/
-structure Phi4Setup where
+for dyadic side `L = 2^(k+1)`). -/
+structure Phi4Data where
   lam : ℝ
   hlam : 0 < lam
   B_a : ℕ → ℝ
@@ -332,64 +358,96 @@ structure Phi4Setup where
   G_a : ℕ → (Fin 3 → ℤ) → ℝ
   mu_c : ℝ
   torusLaw : ℕ → ℝ → FieldLaw
-  criticalLaw : FieldLaw
+
+/-- Agreement with the local weak limit in [G, §7], tested only against finite
+lists of smooth compactly supported functions. -/
+def IsCriticalLaw (S : Phi4Data) (ν : FieldLaw) : Prop :=
+  ∀ (d : ℕ) (f : Fin d → RealTest), (∀ i, HasCompactSupport (f i : E3 → ℝ)) →
+    ∀ Φ : BoundedContinuousFunction (Fin d → ℝ) ℝ,
+      Tendsto (fun k => ∫ ω, Φ (fun i => ω (f i)) ∂(S.torusLaw k S.mu_c).toMeasure)
+        atTop (𝓝 (∫ ω, Φ (fun i => ω (f i)) ∂ν.toMeasure))
+
+/-- Agreement of all finite compact smooth observations. -/
+def SameLocalLaw (P Q : FieldLaw) : Prop :=
+  ∀ (d : ℕ) (f : Fin d → RealTest), (∀ i, HasCompactSupport (f i : E3 → ℝ)) →
+    ∀ Φ : BoundedContinuousFunction (Fin d → ℝ) ℝ,
+      (∫ ω, Φ (fun i => ω (f i)) ∂P.toMeasure) =
+        ∫ ω, Φ (fun i => ω (f i)) ∂Q.toMeasure
+
+/-- The real logarithm of the centered mass-tilt denominator Dₐ(t) in the proof of
+[G, Proposition 3.2], with base mass b on the torus of side 2^(k+1). -/
+def latticeLogTilt (S : Phi4Data) (k n : ℕ) (b t : ℝ) : ℝ :=
+  Real.log (∫ φ, Real.exp (((b - t) / 2) * latticeCenteredSquare n (dyadicHalf k) (S.C_a0 n) φ)
+    ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n)))
 
 /-- Critical lattice renormalization parameter `d_a = b_c(a) - 1 - B_a`. -/
-def Phi4Setup.d_a (S : Phi4Setup) (n : ℕ) : ℝ :=
+def Phi4Data.d_a (S : Phi4Data) (n : ℕ) : ℝ :=
   S.b_c n - 1 - S.B_a n
 
 /-- Cell-filled infinite-lattice two-point function at mesh `a = 2⁻ⁿ`. -/
-def Phi4Setup.G_a_cell (S : Phi4Setup) (n : ℕ) : E3 → ℝ :=
+def Phi4Data.G_a_cell (S : Phi4Data) (n : ℕ) : E3 → ℝ :=
   cellFillInt (mesh n) (S.G_a n)
 
 /-- Lattice cube average `A_a(r) = r⁻³ ∫_{Q_r} G_a`. -/
-def Phi4Setup.A_a (S : Phi4Setup) (n : ℕ) (r : ℝ) : ℝ :=
+def Phi4Data.A_a (S : Phi4Data) (n : ℕ) (r : ℝ) : ℝ :=
   cubeAverage (S.G_a_cell n) r
 
 /-- Periodic torus two-point function at critical bare mass `b_c(a)`. -/
-def Phi4Setup.S_lat (S : Phi4Setup) (n halfL : ℕ) : LatSite n halfL → ℝ :=
+def Phi4Data.S_lat (S : Phi4Data) (n halfL : ℕ) : LatSite n halfL → ℝ :=
   latticeTwoPoint n halfL S.lam (S.b_c n)
 
 /-- Cell-filled periodic torus two-point function at `b_c(a)`. -/
-def Phi4Setup.S_cell (S : Phi4Setup) (n halfL : ℕ) : E3 → ℝ :=
+def Phi4Data.S_cell (S : Phi4Data) (n halfL : ℕ) : E3 → ℝ :=
   cellFillTorus n halfL (S.S_lat n halfL)
 
-/-- Cited estimates of Zhao ([Z], Zenodo 25449305): Proposition 2 (`comp`, `rough`, `bubble`),
-periodic torus comparison `(3.12)` and following paragraph, and raw squared-site tree bound
-`(B.2)` (the reduction to `F₁ F₂ F₃ F₄` is proved in Lean from `paired_upper`). -/
-structure ZhaoInputs (S : Phi4Setup) where
-  c_Z : ℝ
-  C_Z : ℝ
-  hc_Z : 0 < c_Z
-  hC_Z : 0 < C_Z
-  /-- Zhao Proposition 2, (3): `G_a(x) ≍ A_a(|x|_∞ ∨ a)` and `A_a(r) ≍ r⁻¹` for `a ≤ r ≤ 1`. -/
-  comp : ∀ (n : ℕ), 1 ≤ n →
-    (∀ x : E3,
-      c_Z * S.A_a n (max (supNorm x) (mesh n)) ≤ S.G_a_cell n x ∧
-      S.G_a_cell n x ≤ C_Z * S.A_a n (max (supNorm x) (mesh n))) ∧
-    (∀ r : ℝ, mesh n ≤ r → r ≤ 1 →
-      c_Z * r⁻¹ ≤ S.A_a n r ∧ S.A_a n r ≤ C_Z * r⁻¹)
-  /-- Zhao Proposition 2, (4): `c_Z (R/s) ≤ A_a(s)/A_a(R) ≤ C_Z (R/s)^{3/2}` for `a ≤ s ≤ R`. -/
-  rough : ∀ (n : ℕ), 1 ≤ n → ∀ (s R : ℝ), mesh n ≤ s → s ≤ R →
-    0 < S.A_a n R ∧
-    c_Z * (R / s) ≤ S.A_a n s / S.A_a n R ∧
-    S.A_a n s / S.A_a n R ≤ C_Z * (R / s) ^ ((3 : ℝ) / 2)
-  /-- Zhao Proposition 2, (5): `∫_{Q_R} G_a² + (12λ)⁻¹ ≤ C_Z R³ A_a(R)²` for `R ≥ 1`. -/
-  bubble : ∀ (n : ℕ), 1 ≤ n → ∀ (R : ℝ), 1 ≤ R →
-    (∫ x in cube R, (S.G_a_cell n x) ^ 2) + (12 * S.lam)⁻¹ ≤
-      C_Z * R ^ 3 * (S.A_a n R) ^ 2
-  /-- Zhao (3.12) & following paragraph: periodic torus comparison for large even `L = 2(halfL+1)`
-  and sufficiently fine mesh `n ≥ n₀(halfL)`. -/
-  torus_comp : ∃ halfL₀ : ℕ, ∀ (halfL : ℕ), halfL₀ ≤ halfL →
-    let L : ℝ := (evenSide halfL : ℝ)
-    ∃ n₀ : ℕ, ∀ (n : ℕ), n₀ ≤ n →
-      (∀ x : LatSite n halfL, 0 ≤ S.S_lat n halfL x) ∧
-      (∀ x : E3, supNorm x ≤ L / 10 →
-        |S.S_cell n halfL x - S.G_a_cell n x| ≤ C_Z * S.A_a n L) ∧
-      (∀ x : E3, supNorm x < L / 2 → L / 10 < supNorm x →
-        S.S_cell n halfL x ≤ C_Z * S.A_a n L)
-  /-- Zhao (B.2) in raw squared-site form:
-  `D ≤ 12λ · a³ ∑_x F₁(x) F₂(x) · (1/2) Cov(φ(x)², Z₃ Z₄)`. -/
+/-- The displacement index and its physical position for the infinite cubic lattice. -/
+def roundedIndex (n : ℕ) (x : E3) : Fin 3 → ℤ := fun i => round (x i / mesh n)
+
+def gridPoint (n : ℕ) (z : Fin 3 → ℤ) : E3 :=
+  WithLp.toLp 2 (fun i => mesh n * (z i : ℝ))
+
+/-- Lattice integral with counting weight a³ over the closed cube, as in [Z]. -/
+def siteSum (n : ℕ) (r : ℝ) (F : (Fin 3 → ℤ) → ℝ) : ℝ :=
+  (mesh n)^3 * ∑' z, if supNorm (gridPoint n z) ≤ r then F z else 0
+
+def siteAverage (S : Phi4Data) (n : ℕ) (r : ℝ) : ℝ :=
+  r⁻¹ ^ 3 * siteSum n r (S.G_a n)
+
+/-- The preimage of the closed lattice cube under nearest-site rounding. -/
+def siteWindow (n : ℕ) (r : ℝ) : Set E3 :=
+  {x | supNorm (gridPoint n (roundedIndex n x)) ≤ r}
+
+/-- Discrete estimates from Zhao [Z] at mesh a = 2⁻ⁿ, n ≥ 1. The infinite-volume pair is
+evaluated on lattice sites. The finite pair uses shortest periodic coordinates. -/
+structure ZhaoSiteInputs (S : Phi4Data) where
+  c : ℝ
+  C : ℝ
+  hc : 0 < c
+  hC : 0 < C
+  /-- [Z, Proposition 2, (3.3)]. -/
+  pair : ∀ n, 1 ≤ n → ∀ z,
+    let t := max (supNorm (gridPoint n z)) (mesh n)
+    c * siteAverage S n t ≤ S.G_a n z ∧ S.G_a n z ≤ C * siteAverage S n t
+  small : ∀ n, 1 ≤ n → ∀ r, mesh n ≤ r → r ≤ 1 →
+    c * r⁻¹ ≤ siteAverage S n r ∧ siteAverage S n r ≤ C * r⁻¹
+  rough : ∀ n, 1 ≤ n → ∀ s R, mesh n ≤ s → s ≤ R →
+    0 < siteAverage S n R ∧
+    c * (R / s) ≤ siteAverage S n s / siteAverage S n R ∧
+    siteAverage S n s / siteAverage S n R ≤ C * (R / s) ^ ((3 : ℝ) / 2)
+  /-- [Z, Proposition 2, (3.4)]. -/
+  bubble : ∀ n, 1 ≤ n → ∀ R, 1 ≤ R →
+    siteSum n R (fun z => (S.G_a n z)^2) + (12*S.lam)⁻¹ ≤ C * R^3 * siteAverage S n R ^ 2
+  /-- [Z, (3.12) and following paragraph], at sites of a sufficiently large
+  even torus and for all sufficiently fine meshes depending on its size. -/
+  torus : ∃ h₀ : ℕ, ∀ h : ℕ, h₀ ≤ h →
+    let L := (evenSide h : ℝ)
+    ∃ n₀ : ℕ, ∀ n, n₀ ≤ n →
+      (∀ u, 0 ≤ S.S_lat n h u) ∧
+      (∀ z : Fin 3 → ℤ, supNorm (gridPoint n z) ≤ L/10 →
+        |S.S_lat n h (fun i => (z i : ZMod (sideCount n h))) - S.G_a n z| ≤ C * siteAverage S n L) ∧
+      (∀ z : Fin 3 → ℤ, supNorm (gridPoint n z) ≤ L/2 → L/10 < supNorm (gridPoint n z) →
+        S.S_lat n h (fun i => (z i : ZMod (sideCount n h))) ≤ C * siteAverage S n L)
+  /-- [Z, (B.2)] for nonnegative weights at critical bare mass. -/
   tree_upper_raw : ∀ (n halfL : ℕ), 1 ≤ n →
     ∀ h₁ h₂ h₃ h₄ : LatSite n halfL → ℝ,
       (∀ x, 0 ≤ h₁ x) → (∀ x, 0 ≤ h₂ x) → (∀ x, 0 ≤ h₃ x) → (∀ x, 0 ≤ h₄ x) →
@@ -404,9 +462,9 @@ structure ZhaoInputs (S : Phi4Setup) where
         12 * S.lam * (mesh n) ^ 3 * ∑ x : LatSite n halfL, F h₁ x * F h₂ x * halfCovSq x
 
 /-- Cited estimates of Goel 261-K ([K], Zenodo 25627788, Proposition 6.1): finite-torus
-four-row inequality `(6)` with diagonal contact term `(12λ)⁻¹` and paired upper bounds. -/
-structure Goel261KInputs (S : Phi4Setup) where
-  /-- Proposition 6.1, (6): four-row inequality with two pairings `(12|34)` and `(13|24)`. -/
+four-row inequality `(6.1)` with diagonal contact term `(12λ)⁻¹` and paired upper bounds. -/
+structure Goel261KInputs (S : Phi4Data) where
+  /-- Proposition 6.1, (6.1). Four-row inequality with two pairings `(12|34)` and `(13|24)`. -/
   four_row : ∀ (n halfL : ℕ), 1 ≤ n → ∀ (b : ℝ),
     ∀ (w h₁ h₂ h₃ h₄ : LatSite n halfL → ℝ),
       (∀ x, 0 ≤ w x) → (∀ x, 0 ≤ h₁ x) → (∀ x, 0 ≤ h₂ x) →
@@ -439,60 +497,52 @@ structure Goel261KInputs (S : Phi4Setup) where
 
 /-- Cited Gaussian/Wick even-moment domination from Ising block approximation ([K, §6.1])
 and Huang ([H], Hexagon 2612.02399v2, (2.9)) transferred to the quartic lattice Gibbs law. -/
-structure HuangInputs (S : Phi4Setup) where
-  wick_even : ∀ (n halfL : ℕ), 1 ≤ n → ∀ (b : ℝ),
-    ∀ (p : ℕ) (h : LatSite n halfL → ℝ), (∀ x, 0 ≤ h x) →
-      let μ := latticeGibbsMeasure n halfL S.lam b
-      let Z (φ : LatSite n halfL → ℝ) := (mesh n) ^ 3 * ∑ x : LatSite n halfL, h x * φ x
-      ∫ φ, (Z φ) ^ (2 * p) ∂μ ≤
-        ((Nat.doubleFactorial (2 * p - 1) : ℝ)) * (∫ φ, (Z φ) ^ 2 ∂μ) ^ p
+structure HuangInputs (S : Phi4Data) where
+  /-- The order-j moment of a nonnegative smear of the Ising blocks with
+  block size N at the prescribed lattice parameters. -/
+  blockMoment : ∀ n halfL, ℝ → (LatSite n halfL → ℝ) → ℕ → ℕ → ℝ
+  /-- [K, §6.1]. All fixed moments of the block approximation converge. -/
+  block_limit : ∀ (n halfL : ℕ), 1 ≤ n → ∀ (b : ℝ) (h : LatSite n halfL → ℝ),
+    (∀ x, 0 ≤ h x) → ∀ j : ℕ,
+      Tendsto (blockMoment n halfL b h j) atTop
+        (𝓝 (∫ φ, ((mesh n) ^ 3 * ∑ x, h x * φ x) ^ j ∂(latticeGibbsMeasure n halfL S.lam b)))
+  /-- [H, (2.9)]. Eventual Wick domination of the block moments, using
+  eventual ferromagnetism from [K, §6.1]. -/
+  wick_block : ∀ (n halfL : ℕ), 1 ≤ n → ∀ (b : ℝ) (p : ℕ) (h : LatSite n halfL → ℝ),
+    (∀ x, 0 ≤ h x) → ∀ᶠ N in atTop,
+      blockMoment n halfL b h (2*p) N ≤
+        (Nat.doubleFactorial (2*p - 1) : ℝ) * (blockMoment n halfL b h 2 N)^p
 
-/-- Cited results of Goel 287 ([G], Zenodo 25645977) together with three explicit modeling
-strengthenings used in Section 4: finite-marginal and weak mesh/volume limits (with
-`torus_mesh_weak_limit` strengthening `[G, Prop 3.2]` from `H⁻³(𝕋_L³)` to weak convergence
-and tightness of zero-extended laws on `TemperedField = 𝓢'(ℝ³)` for all real masses),
-`d_a → μ_c` and `L²` density convergence (§7, Theorem 7.1), Proposition 3.2 log-partition mass-shift
-bound, bounded charts and local normality (§1.1, §7), sharp boundary traces (with a single
-mass-independent `traceMap` across all real masses, derived in Section 4 from cross-mass
-equivalence, and a globally `E(3)`-equivariant a.e.-convergent collar approximation family
-`collarApprox_transport`/`collarApprox_tendsto_ae` packaging Section 4's transported-approximation
-step beyond `[G, Lemma 3.3]`), exterior DLR conditional equations with common conditional kernels
-(Theorem 1.1, Proposition 5.1), and uniqueness of the locally normal DLR state at `μ_c` (Theorem 7.1). -/
-structure Goel287Inputs (S : Phi4Setup) where
+/-- The countable-coordinate realization of the trace in [G, Lemma 3.3]. -/
+abbrev BoundaryTrace := ℕ → ℝ
+
+/-- Results of Goel 287 on torus laws, boundary traces at fixed mass,
+conditional equations and uniqueness. The mesh theorem is on the original
+Sobolev torus. Each trace version is used only at its own mass. -/
+structure Goel287Inputs (S : Phi4Data) where
   k_min : ℕ
-  /-- `[G, §7]`: weak mesh convergence on finite-dimensional marginals of compactly supported
-  smooth tests inside the torus to `torusLaw k m` for dyadic side `L = 2^(k+1)`. -/
-  mesh_limit_torus : ∀ (k : ℕ), k_min ≤ k → ∀ (m : ℝ),
-    ∀ (d : ℕ) (f : Fin d → RealTest),
-      (∀ i, HasCompactSupport (f i : E3 → ℝ) ∧
-        tsupport (f i : E3 → ℝ) ⊆ cube ((evenSide (dyadicHalf k) : ℝ) / 4)) →
-      ∀ Φ : BoundedContinuousFunction (Fin d → ℝ) ℝ,
-        Tendsto
-          (fun n =>
-            ∫ φ, Φ (fun i => latticeSmear n (dyadicHalf k) (f i) φ)
-              ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + m + S.B_a n)))
-          atTop (𝓝 (∫ ω, Φ (fun i => ω (f i)) ∂(S.torusLaw k m).toMeasure))
-  /-- Modeling strengthening of `[G, Prop 3.2 & §7]`: weak mesh convergence of the zero-extended
-  periodic lattice field laws to `torusLaw k m` on all of `TemperedField = 𝓢'(ℝ³)` for each
-  dyadic side `L = 2^(k+1)` (`k ≥ k_min`) and each real mass parameter `m`, with `torusLaw k m`
-  tight on `TemperedField` (stronger than `[G, Prop 3.2]` in `H⁻³(𝕋_L³)`). -/
-  torus_mesh_weak_limit : ∀ (k : ℕ), k_min ≤ k → ∀ (m : ℝ),
-    IsTightMeasureSet {((S.torusLaw k m).toMeasure : Measure TemperedField)} ∧
-    ∀ Φ : BoundedContinuousFunction TemperedField ℝ,
+  /-- The Sobolev model and the continuum law on each reference torus. -/
+  frame : ∀ k, TorusFrame k
+  rawLaw : ∀ k, ℝ → ProbabilityMeasure (frame k).State
+  /-- The working law is the periodic image. All local charts used with this
+  law have a buffer inside the central fundamental domain. -/
+  periodic_law : ∀ k m, S.torusLaw k m = (rawLaw k m).map (frame k).periodic
+  /-- [G, Proposition 3.2], weak convergence on the original torus Sobolev space. -/
+  prop_3_2_torus : ∀ k, k_min ≤ k → ∀ m : ℝ,
+    ∀ Φ : BoundedContinuousFunction (frame k).State ℝ,
       Tendsto
         (fun n =>
-          ∫ φ, Φ (latticeToField n (dyadicHalf k) φ)
+          ∫ φ, Φ ((frame k).atomic n φ)
             ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + m + S.B_a n)))
-        atTop (𝓝 (∫ ω, Φ ω ∂(S.torusLaw k m).toMeasure))
-  /-- `[G, §7]`: weak volume convergence on finite-dimensional marginals of compactly supported
-  smooth tests `torusLaw k mu_c → criticalLaw` as `k → ∞`. -/
-  volume_limit_critical : ∀ (d : ℕ) (f : Fin d → RealTest),
+        atTop (𝓝 (∫ z, Φ z ∂(rawLaw k m).toMeasure))
+  /-- [G, §7, proof of Theorem 7.1]. The local limits of expectations exist.
+  This statement supplies no measure on tempered distributions. -/
+  volume_converges : ∀ (d : ℕ) (f : Fin d → RealTest),
     (∀ i, HasCompactSupport (f i : E3 → ℝ)) →
-    ∀ Φ : BoundedContinuousFunction (Fin d → ℝ) ℝ,
-      Tendsto
-        (fun k => ∫ ω, Φ (fun i => ω (f i)) ∂(S.torusLaw k S.mu_c).toMeasure)
-        atTop (𝓝 (∫ ω, Φ (fun i => ω (f i)) ∂S.criticalLaw.toMeasure))
-  /-- `[G, §7]`: `d_a → μ_c` and `L²` density convergence `ρ_{n,k} → 1` at each dyadic torus. -/
+    ∀ Φ : BoundedContinuousFunction (Fin d → ℝ) ℝ, ∃ a : ℝ,
+      Tendsto (fun k => ∫ ω, Φ (fun i => ω (f i)) ∂(S.torusLaw k S.mu_c).toMeasure)
+        atTop (𝓝 a)
+  /-- `[G, §7]`: `d_a → μ_c` and `L²` density convergence `ρ_{n,k} → 1` at each dyadic torus with k ≥ k_min. -/
   d_a_tendsto_mu_c : Tendsto S.d_a atTop (𝓝 S.mu_c)
   l2_density_convergence : ∀ (k : ℕ), k_min ≤ k →
     Tendsto
@@ -506,84 +556,50 @@ structure Goel287Inputs (S : Phi4Setup) where
             (-((S.d_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2)
         ∫ φ, (ρ φ - 1) ^ 2 ∂μ)
       atTop (𝓝 0)
-  /-- `[G, Prop 3.2]` uniform one-shift exponential estimate (`E_b[exp((δ/2) Q_a)] ≤ C`
-  uniformly in `n` for each real shift `δ`; derived in §4 from the log-derivative estimate
-  of `[G, Prop 3.2]`). The two-shift `E_b[exp(A |Q_a|)]` bound is proved in Lean from `±2A`. -/
+  /-- Lower threshold for the choice of high base mass. -/
   b_high : ℝ
-  prop_3_2_mass_shift : ∀ (b : ℝ), b_high ≤ b → ∀ (k : ℕ), k_min ≤ k → ∀ (δ : ℝ),
-    ∃ C : ℝ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
-      ∫ φ, Real.exp ((δ / 2) * latticeCenteredSquare n (dyadicHalf k) (S.C_a0 n) φ)
-        ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n)) ≤ C
+  /-- [G, proof of Proposition 3.2]. The real logarithmic derivative of Dₐ is
+  uniformly bounded on compact mass intervals. -/
+  prop_3_2_log_deriv : ∀ (b : ℝ), b_high ≤ b → ∀ (k : ℕ), k_min ≤ k →
+    ∀ K : Set ℝ, IsCompact K → ∃ M : ℝ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
+      ∀ t ∈ K, ‖deriv (latticeLogTilt S k n b) t‖ ≤ M
   /-- `[G, §1.1]`: bounded open charts in `ℝ³`, rigid chart transport, enclosing dyadic torus
   scale, and chart-measurable field events. -/
   Chart : Type
   chartTransport : EuclideanMotion → Chart → Chart
   chartEnclosing : Chart → ℕ
   hchartEnclosing : ∀ U, k_min ≤ chartEnclosing U
-  IsChartEvent : Chart → Set TemperedField → Prop
-  chartEvent_measurable : ∀ U E, IsChartEvent U E → MeasurableSet E
-  chartEvent_transport : ∀ U T E, IsChartEvent U E →
-    IsChartEvent (chartTransport T U) (motionFieldMap T.symm ⁻¹' E)
+  chartSigma : Chart → MeasurableSpace TemperedField
+  chartEvent_measurable : ∀ U E, @MeasurableSet _ (chartSigma U) E → MeasurableSet E
+  chartEvent_transport : ∀ U T E, @MeasurableSet _ (chartSigma U) E →
+    @MeasurableSet _ (chartSigma (chartTransport T U)) (motionFieldMap T.symm ⁻¹' E)
   /-- `[G, §7]`: `criticalLaw` is locally normal in the sense of `[G, §1.1]`: on every bounded
   chart `U`, every chart event of zero measure under the enclosing torus law has zero measure
   under `criticalLaw`. -/
-  critical_locallyNormal : ∀ (U : Chart) (E : Set TemperedField),
-    IsChartEvent U E →
+  critical_locallyNormal : ∀ P, IsCriticalLaw S P → ∀ (U : Chart) (E : Set TemperedField),
+    @MeasurableSet _ (chartSigma U) E →
     (S.torusLaw (chartEnclosing U) S.mu_c).toMeasure E = 0 →
-    S.criticalLaw.toMeasure E = 0
+    P.toMeasure E = 0
   /-- `[G, Theorem 1.1, Lemma 3.3, Proposition 5.1, §7]`:
-  Bounded `C²` domains, boundary trace spaces (Hausdorff topological measurable spaces),
+  Bounded `C²` domains, countable boundary trace coordinates,
   one-sided collar-smear approximations (`Lemma 3.3`), interior tests, exterior events,
   common conditional kernels `κ_{D,m}`, and critical DLR uniqueness (`Theorem 7.1`). -/
   Domain : Type
   domTransport : EuclideanMotion → Domain → Domain
   domTransport_symm : ∀ D T, domTransport T.symm (domTransport T D) = D
+  /-- A fixed bounded open outer collar of D, for example all exterior points
+  at distance less than one from the boundary. Rigid motions preserve distance. -/
   domChart : Domain → Chart
+  domChart_transport : ∀ D T, chartTransport T (domChart D) = domChart (domTransport T D)
   domEnclosing : Domain → EuclideanMotion → ℕ
   hdomEnclosing : ∀ D T, k_min ≤ domEnclosing D T
   hdomChart_le : ∀ D T, chartEnclosing (domChart D) ≤ domEnclosing D T
-  hdomChart_transport_le : ∀ D T,
-    chartEnclosing (chartTransport T.symm (domChart (domTransport T D))) ≤ domEnclosing D T
   domEnclosing_symm : ∀ D T, domEnclosing (domTransport T D) T.symm = domEnclosing D T
-  TraceSpace : Domain → Type
-  traceMeas : ∀ D, MeasurableSpace (TraceSpace D)
-  traceTop : ∀ D, TopologicalSpace (TraceSpace D)
-  traceT2 : ∀ D, @T2Space (TraceSpace D) (traceTop D)
-  /-- Modeling strengthening packaging Section 4's cross-mass equivalence step: a single
-  mass-independent Borel boundary trace map `traceMap D` shared across all real masses
-  (whereas `[G, Lemma 3.3]` constructs a trace version at one fixed mass). -/
-  traceMap : ∀ D, TemperedField → TraceSpace D
-  traceMap_measurable : ∀ D,
-    @Measurable TemperedField (TraceSpace D) inferInstance (traceMeas D) (traceMap D)
-  traceTransport : ∀ D (T : EuclideanMotion), TraceSpace D → TraceSpace (domTransport T D)
-  traceTransport_measurable : ∀ D T,
-    @Measurable (TraceSpace D) (TraceSpace (domTransport T D))
-      (traceMeas D) (traceMeas (domTransport T D)) (traceTransport D T)
-  traceTransport_continuous : ∀ D T,
-    @Continuous (TraceSpace D) (TraceSpace (domTransport T D))
-      (traceTop D) (traceTop (domTransport T D)) (traceTransport D T)
-  traceTransport_symm : ∀ D T (s : TraceSpace D),
-    Eq.rec (motive := fun D' _ => TraceSpace D')
-      (traceTransport (domTransport T D) T.symm (traceTransport D T s))
-      (domTransport_symm D T) = s
-  /-- `[G, Lemma 3.3]`: boundary trace events lie in the collar chart `domChart D`. -/
-  domChart_traceEvent : ∀ D (E : Set (TraceSpace D)),
-    @MeasurableSet (TraceSpace D) (traceMeas D) E → IsChartEvent (domChart D) (traceMap D ⁻¹' E)
-  /-- Modeling strengthening of `[G, Lemma 3.3]` packaging Section 4's transported-approximation
-  step: a globally `E(3)`-equivariant family of collar approximations (`collarApprox_transport`)
-  converging a.e. under every enclosing reference torus law at `b_high` (`collarApprox_tendsto_ae`,
-  with the non-convergence event in `domChart D`). -/
-  collarApprox : ∀ D, ℕ → TemperedField → TraceSpace D
-  collarApprox_transport : ∀ D (T : EuclideanMotion) (n : ℕ) (ω : TemperedField),
-    collarApprox (domTransport T D) n (motionFieldMap T ω) =
-      traceTransport D T (collarApprox D n ω)
-  collarConvEvent_isChart : ∀ D,
-    IsChartEvent (domChart D)
-      {ω : TemperedField |
-        ¬ Tendsto (fun n => collarApprox D n ω) atTop (@nhds _ (traceTop D) (traceMap D ω))}
-  collarApprox_tendsto_ae : ∀ (D : Domain) (k : ℕ), chartEnclosing (domChart D) ≤ k →
-    ∀ᵐ ω ∂(S.torusLaw k b_high).toMeasure,
-      Tendsto (fun n => collarApprox D n ω) atTop (@nhds _ (traceTop D) (traceMap D ω))
+  /-- [G, Lemma 3.3, proof]. At each fixed mass the sharp trace has a Borel
+  version read from the outer collar by a subsequence of smoothings. -/
+  traceAt : Domain → ℝ → TemperedField → BoundaryTrace
+  traceAt_chart : ∀ D m, @Measurable TemperedField BoundaryTrace (chartSigma (domChart D))
+    inferInstance (traceAt D m)
   /-- `[G, §1.2]`: bounded measurable interior observables on `D` and exterior events on `D^{ext}`. -/
   IsInteriorTest : Domain → (TemperedField → ℝ) → Prop
   interiorTest_bounded : ∀ D F, IsInteriorTest D F → ∃ M : ℝ, ∀ ω, |F ω| ≤ M
@@ -592,59 +608,90 @@ structure Goel287Inputs (S : Phi4Setup) where
     IsInteriorTest (domTransport T D) (fun ω => F (motionFieldMap T.symm ω))
   IsExteriorEvent : Domain → Set TemperedField → Prop
   exteriorEvent_measurable : ∀ D E, IsExteriorEvent D E → MeasurableSet E
-  exteriorEvent_of_trace : ∀ D (E : Set (TraceSpace D)),
-    @MeasurableSet (TraceSpace D) (traceMeas D) E → IsExteriorEvent D (traceMap D ⁻¹' E)
+  collar_exterior : ∀ D E, @MeasurableSet _ (chartSigma (domChart D)) E → IsExteriorEvent D E
   exteriorEvent_transport : ∀ D T E, IsExteriorEvent D E →
     IsExteriorEvent (domTransport T D) (motionFieldMap T.symm ⁻¹' E)
-  condKernel : ∀ D, ℝ → TraceSpace D → (TemperedField → ℝ) → ℝ
+  condKernel : Domain → ℝ → BoundaryTrace → (TemperedField → ℝ) → ℝ
   condKernel_measurable : ∀ D m F, IsInteriorTest D F →
-    @Measurable (TraceSpace D) ℝ (traceMeas D) inferInstance (fun s => condKernel D m s F)
+    Measurable (fun s => condKernel D m s F)
   condKernel_bounded : ∀ D m F, IsInteriorTest D F → ∃ M : ℝ, ∀ s, |condKernel D m s F| ≤ M
-  /-- `[G, Theorem 1.1 & Proposition 5.1]`: `T_{L,m}` satisfies the exterior DLR conditional
-  equation with kernel `κ_{D,m}`. -/
-  torus_cond_eq : ∀ (D : Domain) (T : EuclideanMotion) (m : ℝ) (F : TemperedField → ℝ),
-    IsInteriorTest D F →
-    ∀ (E : Set TemperedField), IsExteriorEvent D E →
+  /-- [G, Proposition 5.1], tested on events in the bounded exterior collar.
+  The enclosing torus contains D and this collar with a positive buffer. -/
+  torus_cond_at : ∀ (D : Domain) (T : EuclideanMotion) (m : ℝ) (F : TemperedField → ℝ),
+    IsInteriorTest D F → ∀ E, @MeasurableSet _ (chartSigma (domChart D)) E →
       ∫ ω in E, F ω ∂(S.torusLaw (domEnclosing D T) m).toMeasure =
-        ∫ ω in E, condKernel D m (traceMap D ω) F
+        ∫ ω in E, condKernel D m (traceAt D m ω) F
           ∂(S.torusLaw (domEnclosing D T) m).toMeasure
   /-- `[G, §7]`: `criticalLaw` satisfies the exterior DLR conditional equation with `κ_{D,μ_c}`. -/
-  critical_cond_eq : ∀ (D : Domain) (F : TemperedField → ℝ),
+  critical_cond_eq : ∀ P, IsCriticalLaw S P → ∀ (D : Domain) (F : TemperedField → ℝ),
     IsInteriorTest D F →
     ∀ (E : Set TemperedField), IsExteriorEvent D E →
-      ∫ ω in E, F ω ∂S.criticalLaw.toMeasure =
-        ∫ ω in E, condKernel D S.mu_c (traceMap D ω) F ∂S.criticalLaw.toMeasure
+      ∫ ω in E, F ω ∂P.toMeasure =
+        ∫ ω in E, condKernel D S.mu_c (traceAt D S.mu_c ω) F ∂P.toMeasure
   /-- `[G, Theorem 7.1]`: uniqueness of the locally normal DLR Gibbs state at `μ_c`. Any law
   `ν` that is locally normal on every bounded chart and satisfies the exterior DLR conditional
-  equations for all domains `D`, interior tests `F`, and exterior events `E` equals `criticalLaw`. -/
+  equations agrees locally with the critical torus limit. Equality on the strong
+  Schwartz dual is proved separately. -/
   uniqueness_gibbs_critical : ∀ (ν : FieldLaw),
-    (∀ (U : Chart) (E : Set TemperedField), IsChartEvent U E →
+    (∀ (U : Chart) (E : Set TemperedField), @MeasurableSet _ (chartSigma U) E →
       (S.torusLaw (chartEnclosing U) S.mu_c).toMeasure E = 0 → ν.toMeasure E = 0) →
     (∀ (D : Domain) (F : TemperedField → ℝ), IsInteriorTest D F →
       ∀ (E : Set TemperedField), IsExteriorEvent D E →
         ∫ ω in E, F ω ∂ν.toMeasure =
-          ∫ ω in E, condKernel D S.mu_c (traceMap D ω) F ∂ν.toMeasure) →
-    ν = S.criticalLaw
+          ∫ ω in E, condKernel D S.mu_c (traceAt D S.mu_c ω) F ∂ν.toMeasure) →
+    IsCriticalLaw S ν
+
+/-- A local event belongs to the chart sigma-field. -/
+abbrev Goel287Inputs.IsChartEvent {S : Phi4Data} (g : Goel287Inputs S) (U : g.Chart) :=
+  @MeasurableSet TemperedField (g.chartSigma U)
+
+/-- The explicit common lattice law on a sequence of growing dyadic tori. -/
+def Phi4Data.diagonalLaw (S : Phi4Data) (n : ℕ) (m : ℝ) : Measure (LatSite n (dyadicHalf n) → ℝ) :=
+  latticeGibbsMeasure n (dyadicHalf n) S.lam (1 + m + S.B_a n)
 
 /-- Cited results of Peroni--Weber ([PW], arXiv:2612.37339v2, Theorems 1.1 & 1.10(i),
 Lemma 1.6, (1.19)) together with `[G, Prop 5.1 & (5.1)]` for the high-mass infinite-volume law. -/
-structure PeroniWeberInputs (S : Phi4Setup) (hG : Goel287Inputs S) where
+structure PeroniWeberInputs (S : Phi4Data) (hG : Goel287Inputs S) where
   m_PW : ℝ
   hm_PW : hG.b_high ≤ m_PW
   /-- Infinite-volume law constructed in `[G, Prop 5.1]` and Peroni--Weber law of `[PW]`. -/
   infVolLaw : ℝ → FieldLaw
   pwLaw : ℝ → FieldLaw
-  /-- `[PW, Theorems 1.1 & 1.10(i)]`: Euclidean invariance of `pwLaw m` on `(m_PW, ∞)`. -/
-  pw_euclidean_invariant : ∀ m : ℝ, m_PW < m → IsEuclideanInvariant (pwLaw m)
-  /-- `[PW, Lemma 1.6, (1.19), start of Thm 1.1 proof]`: `pwLaw m` and the atomic-embedding
-  infinite-volume limit `infVolLaw m` coincide as field laws for `m > m_PW`. -/
-  pw_eq_infVol : ∀ m : ℝ, m_PW < m → pwLaw m = infVolLaw m
+  /-- `[PW, Theorems 1.1 & 1.10(i)]`: Euclidean invariance of `pwLaw m` on `(m_PW, m_PW + 3)`. -/
+  pw_euclidean_invariant : ∀ m : ℝ, m_PW < m → m < m_PW + 3 → IsEuclideanInvariant (pwLaw m)
+  /-- The [PW] extension tested against f. At each mesh it reads the same
+  periodic Gibbs configuration as the atomic smear. The extension operator
+  itself is a parameter. We use the path a = 2⁻ⁿ, L = 2^(n+1). -/
+  extension : ∀ n, RealTest → (LatSite n (dyadicHalf n) → ℝ) → ℝ
+  extension_measurable : ∀ n f, Measurable (extension n f)
+  /-- [G, Proposition 5.1 and §7] on the high-mass interval. The characteristic
+  expectations of the atomic smears converge to those of the local limit. -/
+  atomic_limit : ∀ m : ℝ, m_PW < m → m < m_PW + 3 →
+    ∀ f : RealTest, HasCompactSupport (f : E3 → ℝ) →
+      Tendsto (fun n => ∫ φ, Complex.exp ((latticeSmear n (dyadicHalf n) f φ : ℂ) * Complex.I)
+        ∂(S.diagonalLaw n m))
+        atTop (𝓝 (∫ ω, Complex.exp ((ω f : ℂ) * Complex.I) ∂(infVolLaw m).toMeasure))
+  /-- [PW, proof of Theorem 1.1]. The characteristic expectations of the
+  extended smears converge to those of the high-mass extension limit. -/
+  extension_limit : ∀ m : ℝ, m_PW < m → m < m_PW + 3 →
+    ∀ f : RealTest, HasCompactSupport (f : E3 → ℝ) →
+      Tendsto (fun n => ∫ φ, Complex.exp ((extension n f φ : ℂ) * Complex.I)
+        ∂(S.diagonalLaw n m))
+        atTop (𝓝 (∫ ω, Complex.exp ((ω f : ℂ) * Complex.I) ∂(pwLaw m).toMeasure))
+  /-- [PW, Lemma 1.6, (1.19), proof of Theorem 1.1, first paragraph].
+  The expected absolute difference of the two characters decays with the mesh. -/
+  character_error : ∀ m : ℝ, m_PW < m → m < m_PW + 3 →
+    ∀ f : RealTest, HasCompactSupport (f : E3 → ℝ) →
+      ∃ C α : ℝ, 0 < α ∧ ∀ᶠ n in atTop,
+        ∫ φ, ‖Complex.exp ((latticeSmear n (dyadicHalf n) f φ : ℂ) * Complex.I) -
+            Complex.exp ((extension n f φ : ℂ) * Complex.I)‖
+          ∂(S.diagonalLaw n m) ≤ C * mesh n ^ α
   /-- `[G, Prop 5.1]`: `infVolLaw m` satisfies the exterior DLR conditional equation on `D`. -/
-  infVolLaw_cond_eq : ∀ (m : ℝ), m_PW < m →
+  infVolLaw_cond_at : ∀ (m : ℝ), m_PW < m →
     ∀ (D : hG.Domain) (F : TemperedField → ℝ), hG.IsInteriorTest D F →
       ∀ (E : Set TemperedField), hG.IsExteriorEvent D E →
         ∫ ω in E, F ω ∂(infVolLaw m).toMeasure =
-          ∫ ω in E, hG.condKernel D m (hG.traceMap D ω) F ∂(infVolLaw m).toMeasure
+          ∫ ω in E, hG.condKernel D m (hG.traceAt D m ω) F ∂(infVolLaw m).toMeasure
   /-- `[G, (5.1)]`: same-mass mutual local equivalence of `infVolLaw m` and every enclosing
   torus law `T_{L,m}` (`k ≥ chartEnclosing U`) on bounded charts `U` for `m > m_PW` (cross-mass
   equivalence is derived in Lean via exponential tilt). -/
@@ -654,21 +701,19 @@ structure PeroniWeberInputs (S : Phi4Setup) (hG : Goel287Inputs S) where
         ((infVolLaw m).toMeasure E = 0 ↔ (S.torusLaw k m).toMeasure E = 0)
 
 /-- Model-independent standard analytical inputs absent from Mathlib:
-(1) Bochner--Minlos--Levy continuity / Prokhorov compactness on `𝓢'(ℝ³)` from
-    uniform `L¹ + L²` variance control;
+(1) Minlos–Lévy tightness and subsequential compactness from uniform continuity
+    in probability at zero on the nuclear Schwartz space,
 (2) Prokhorov sequential compactness on `𝓢'(ℝ³) × ℝ` from weakly convergent first
     marginals and uniformly bounded first absolute moment in the real coordinate.
-The joint exponential-tilt identification, trace transport compatibility, local normality
+The joint exponential-tilt identification, transport of collar observations, local normality
 transfer, and analytic continuation of conditional kernels are all proved in Lean. -/
 structure StandardAnalysisInputs where
-  /-- Minlos--Levy continuity theorem on `𝓢(ℝ³)`: a family of centered `L²` probability laws
-  on `TemperedField` whose variances are uniformly bounded by `C (‖f‖₁² + ‖f‖₂²)` is tight,
-  and every sequence in it admits a weakly convergent subsequence in `FieldLaw`. -/
-  minlos_levy_tight : ∀ {ι : Type*} (μ : ι → FieldLaw) (C : ℝ),
-    (∀ i f, MemLp (fun ω : TemperedField => ω f) 2 (μ i).toMeasure) →
-    (∀ i f, fieldMean (μ i) f = 0) →
-    (∀ i f, fieldVar (μ i) f ≤
-      C * ((∫ x : E3, |f x|) ^ 2 + ∫ x : E3, (f x) ^ 2)) →
+  /-- Minlos–Lévy on the nuclear Schwartz space, stated using uniform
+  continuity in probability at zero. The bounded gauge min(|x|,1) controls
+  |exp(ix)-1|/2 and gives the usual equicontinuity criterion. -/
+  minlos_levy : ∀ {ι : Type*} (μ : ι → FieldLaw) (q : RealTest → ℝ),
+    ContinuousAt q 0 → q 0 = 0 →
+    (∀ i f, ∫ ω, min |ω f| (1 : ℝ) ∂(μ i).toMeasure ≤ q f) →
     IsTightMeasureSet (Set.range (fun i => (μ i : Measure TemperedField))) ∧
     ∀ (seq : ℕ → ι), ∃ (φ : ℕ → ℕ) (ν : FieldLaw),
       StrictMono φ ∧ Tendsto (fun j => μ (seq (φ j))) atTop (𝓝 ν)
@@ -691,16 +736,39 @@ structure StandardAnalysisInputs where
 
 /-! ## 5. Main theorem and core lemma conclusion predicates -/
 
+/-- Covariance identity on the smooth compact tests of the paper. -/
+def CompactCovariance (P : FieldLaw) (G : E3 → ℝ) : Prop :=
+  LocallyIntegrable G volume ∧ ∀ f g : RealTest,
+    HasCompactSupport (f : E3 → ℝ) → HasCompactSupport (g : E3 → ℝ) →
+    fieldCov P f g = ∫ x : E3, ∫ y : E3, f x * g y * G (x - y)
+
+/-- A radial version exists and no such version is Coulomb on an initial interval. -/
+def RadialExclusion (P : FieldLaw) : Prop :=
+  (∃ k : ℝ → ℝ, CompactCovariance P (fun x => k ‖x‖)) ∧
+  ∀ k : ℝ → ℝ, CompactCovariance P (fun x => k ‖x‖) →
+    ¬ ∃ a b : ℝ, 0 < a ∧ 0 < b ∧ ∀ᵐ t ∂volume.restrict (Ioo (0:ℝ) b), k t = a / t
+
+/-- Finiteness of fourth moments on compact smooth tests. -/
+def FiniteFourth (P : FieldLaw) : Prop :=
+  ∀ f : RealTest, HasCompactSupport (f : E3 → ℝ) →
+    MemLp (fun ω : TemperedField => ω f) 4 P.toMeasure
+
+/-- Finiteness of every integral occurring in reflection positivity. -/
+def FiniteReflection (μ : FieldLaw) : Prop :=
+  ∀ (x₀ v : E3), ‖v‖ = 1 → ∀ (P : FieldPoly),
+    P.SupportedIn (openHalfSpace x₀ v) →
+    Integrable (fun ω => P.eval ω * (P.transform (planeReflection x₀ v)).eval ω) μ.toMeasure
+
 /-- Full conclusion of Theorem 1.1 (`\label{main}`), including the abstract's pointwise
 a.e. decay corollary at large distances (`1 ≤ ‖x‖`) and the shape-uniform lower bound `(3.2)`. -/
-def Theorem1Conclusion (S : Phi4Setup) (fStar : RealTest) : Prop :=
+def Theorem1Conclusion (P : FieldLaw) (fStar : RealTest) : Prop :=
   ∃ G : E3 → ℝ,
     let A := cubeAverage G
-    let V (r : ℝ) (hr : 0 < r) := fieldVar S.criticalLaw (dilateTest r hr fStar)
-    RepresentsCovDensity S.criticalLaw G ∧
+    let V (r : ℝ) (hr : 0 < r) := fieldVar P (dilateTest r hr fStar)
+    RepresentsCovDensity P G ∧
     (∀ (r : ℝ) (hr : 0 < r),
       0 < A r ∧ 0 < V r hr ∧
-      MemLp (fun ω : TemperedField => ω (dilateTest r hr fStar)) 2 S.criticalLaw.toMeasure) ∧
+      MemLp (fun ω : TemperedField => ω (dilateTest r hr fStar)) 2 P.toMeasure) ∧
     (∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ᵐ x : E3 ∂volume, c * A ‖x‖ ≤ G x ∧ G x ≤ C * A ‖x‖) ∧
     (∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -721,7 +789,7 @@ def Theorem1Conclusion (S : Phi4Setup) (fStar : RealTest) : Prop :=
         tsupport (f₃ : E3 → ℝ) ⊆ cube K → tsupport (f₄ : E3 → ℝ) ⊆ cube K →
         ∀ (r : ℝ) (hr : 0 < r),
           c_K * (A r) ^ 2 * min r 1 ≤
-            (-1 / 2 : ℝ) * fieldFourthCumulant S.criticalLaw
+            (-1 / 2 : ℝ) * fieldFourthCumulant P
               (dilateTest r hr f₁) (dilateTest r hr f₂)
               (dilateTest r hr f₃) (dilateTest r hr f₄)) ∧
     -- Two-sided fourth cumulant scaling (1.2)
@@ -729,18 +797,20 @@ def Theorem1Conclusion (S : Phi4Setup) (fStar : RealTest) : Prop :=
       IsProfile f₁ → IsProfile f₂ → IsProfile f₃ → IsProfile f₄ →
       ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
         ∀ (r : ℝ) (hr : 0 < r),
-          let D := -(fieldFourthCumulant S.criticalLaw
+          let D := -(fieldFourthCumulant P
             (dilateTest r hr f₁) (dilateTest r hr f₂)
             (dilateTest r hr f₃) (dilateTest r hr f₄))
           c * (V r hr) ^ 2 * min r 1 ≤ D ∧ D ≤ C * (V r hr) ^ 2 * min r 1) ∧
     IsTightMeasureSet
       {m : Measure TemperedField |
         ∃ (r : ℝ) (hr : 1 ≤ r),
-          m = (rescaledFieldLaw S.criticalLaw r
+          m = (rescaledFieldLaw P r
                 (lt_of_lt_of_le zero_lt_one hr)
                 (Real.sqrt (V r (lt_of_lt_of_le zero_lt_one hr))) : Measure TemperedField)} ∧
+    (∃ ν : FieldLaw, IsAccumulationLaw P
+      (fun r => if hr : 0 < r then Real.sqrt (V r hr) else 1) ν) ∧
     (∀ ν : FieldLaw,
-      IsAccumulationLaw S.criticalLaw
+      IsAccumulationLaw P
         (fun r => if hr : 0 < r then Real.sqrt (V r hr) else 1) ν →
       ∀ g₁ g₂ g₃ g₄ : RealTest,
         IsNonzeroNonnegCompactTest g₁ → IsNonzeroNonnegCompactTest g₂ →
@@ -750,21 +820,21 @@ def Theorem1Conclusion (S : Phi4Setup) (fStar : RealTest) : Prop :=
 /-- Full conclusion of Lemma 4.1 (`\label{covariance}`): Euclidean invariance and reflection
 positivity across every plane for `criticalLaw` and for every accumulation law of
 `X_R / √A(R)` as `R → ∞`. -/
-def Lemma2Conclusion (S : Phi4Setup) : Prop :=
-  IsEuclideanInvariant S.criticalLaw ∧
-  IsReflectionPositive S.criticalLaw ∧
-  ∀ (G : E3 → ℝ), RepresentsCovDensity S.criticalLaw G →
+def Lemma2Conclusion (P : FieldLaw) : Prop :=
+  IsEuclideanInvariant P ∧
+  IsReflectionPositive P ∧
+  ∀ (G : E3 → ℝ), RepresentsCovDensity P G →
     ∀ (ν : FieldLaw),
-      IsAccumulationLaw S.criticalLaw (fun r => Real.sqrt (cubeAverage G r)) ν →
+      IsAccumulationLaw P (fun r => Real.sqrt (cubeAverage G r)) ν →
       IsEuclideanInvariant ν ∧ IsReflectionPositive ν
 
 /-- Full conclusion of Lemma 4.2 (exclusion of a local Coulomb limit): no accumulation law
 of `X_R / √A(R)` as `R → ∞` has a radial displacement covariance density `k(|x|)` with
 `k(t) = a₀ / t` a.e. on `(0, b₀)` for `a₀, b₀ > 0`. -/
-def Lemma3Conclusion (S : Phi4Setup) : Prop :=
-  ∀ (G : E3 → ℝ), RepresentsCovDensity S.criticalLaw G →
+def Lemma3Conclusion (P : FieldLaw) : Prop :=
+  ∀ (G : E3 → ℝ), RepresentsCovDensity P G →
     ∀ (ν : FieldLaw),
-      IsAccumulationLaw S.criticalLaw (fun r => Real.sqrt (cubeAverage G r)) ν →
+      IsAccumulationLaw P (fun r => Real.sqrt (cubeAverage G r)) ν →
       ∀ (k : ℝ → ℝ), RepresentsCovDensity ν (fun x => k ‖x‖) →
         ¬ ∃ (a₀ b₀ : ℝ), 0 < a₀ ∧ 0 < b₀ ∧
           ∀ᵐ t : ℝ ∂(volume.restrict (Set.Ioo (0 : ℝ) b₀)), k t = a₀ / t

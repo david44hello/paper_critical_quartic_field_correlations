@@ -2,6 +2,7 @@
 module
 
 public import Phi4Critical.Model
+public import Phi4Critical.Proofs.Minlos
 public import Phi4Critical.Proofs.Analysis3D
 public import Phi4Critical.Proofs.Step1Transfer
 public import Phi4Critical.Proofs.Step2Cumulant
@@ -20,7 +21,7 @@ Proves:
    (`|x| > 1`), proves `fieldVar (X_r / √A(r)) f ≤ C (‖f‖₁² + ‖f‖₂²)` for all `r ≥ 1` and
    `f : RealTest`.
 2. `rescaled_tight_V` & `rescaled_compact_A`: tightness of `{X_r / √V_r : r ≥ 1}` and
-   subsequential weak compactness of `{X_R / √A(R) : R ≥ 1}` via `minlos_levy_tight`.
+   subsequential weak compactness of `{X_R / √A(R) : R ≥ 1}` via `minlos_variance`.
 3. `accumulation_nongaussian_V`: every accumulation law of `X_r / √V_r` has strictly negative
    fourth cumulant on every quadruple of nonzero nonnegative compactly supported smooth tests.
 4. `accumulation_limit_data_A`: for every accumulation law `ν` of `X_R / √A(R)` along
@@ -560,7 +561,7 @@ theorem rescaled_variance_L1_L2_bound_A
         have h3 : 0 ≤ I₁ * (∫ x : E3, |f x|) ^ 2 := mul_nonneg hI₁_nn h1
         nlinarith [mul_nonneg hC_ker.le (add_nonneg h3 h2)]
 
-/-! ### 3. Tightness and subsequential compactness via `minlos_levy_tight` -/
+/-! ### 3. Tightness and subsequential compactness via `minlos_variance` -/
 
 /-- Tightness of `{X_r / √V_r : r ≥ 1}` on `TemperedField` (Theorem 1 tightness part). -/
 theorem rescaled_tight_V
@@ -572,7 +573,10 @@ theorem rescaled_tight_V
           let hpos := lt_of_lt_of_le zero_lt_one hr
           m = (rescaledFieldLaw S.criticalLaw r hpos
                 (Real.sqrt (fieldVar S.criticalLaw (dilateTest r hpos fStar))) :
-                Measure TemperedField)} := by
+                Measure TemperedField)} ∧
+    ∃ ν, IsAccumulationLaw S.criticalLaw
+      (fun r => if hr : 0 < r then
+        Real.sqrt (fieldVar S.criticalLaw (dilateTest r hr fStar)) else 1) ν := by
   obtain ⟨C_A, hCA, hbound_A⟩ := rescaled_variance_L1_L2_bound_A S st1
   obtain ⟨cV, _, hcV, _, hV⟩ := st1.hV_comp fStar hfStar
   let μ : ULift {r : ℝ // 1 ≤ r} → FieldLaw := fun r =>
@@ -612,7 +616,18 @@ theorem rescaled_tight_V
       _ ≤ cV⁻¹ * (C_A * ((∫ x : E3, |f x|) ^ 2 + ∫ x : E3, (f x) ^ 2)) :=
           mul_le_mul hratio (hbound_A r.down.1 r.down.2 f) hvar_nn (inv_nonneg.mpr hcV.le)
       _ = (C_A / cV) * ((∫ x : E3, |f x|) ^ 2 + ∫ x : E3, (f x) ^ 2) := by ring
-  have htight := (hStd.minlos_levy_tight μ (C_A / cV) hmem hmean hvar).1
+  obtain ⟨htight, hseq⟩ := hStd.minlos_variance μ (C_A / cV) hmem hmean hvar
+  constructor
+  case right =>
+    let R (n : ℕ) := (n : ℝ) + 1
+    have hr (n : ℕ) : 1 ≤ R n := by simp [R]
+    have htop : Tendsto R atTop atTop :=
+      tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
+    obtain ⟨u, ν, hu, hν⟩ := hseq (fun n => ULift.up ⟨R n, hr n⟩)
+    refine ⟨ν, R ∘ u, fun n => hr _, htop.comp hu.tendsto_atTop, ?_⟩
+    have hp (n : ℕ) : 0 < (R ∘ u) n := lt_of_lt_of_le zero_lt_one (hr _)
+    simp only [dif_pos (hp _)]
+    exact hν
   convert htight using 1
   ext m
   simp only [Set.mem_ofPred_eq, Set.mem_range]
@@ -644,7 +659,7 @@ theorem rescaled_compact_A
   have hvar : ∀ (r : ULift {r : ℝ // 1 ≤ r}) (f : RealTest),
       fieldVar (μ r) f ≤ C_A * ((∫ x : E3, |f x|) ^ 2 + ∫ x : E3, (f x) ^ 2) :=
     fun r f => hbound_A r.down.1 r.down.2 f
-  exact (hStd.minlos_levy_tight μ C_A hmem hmean hvar).2
+  exact (hStd.minlos_variance μ C_A hmem hmean hvar).2
     (fun j => ULift.up ⟨R j, hR j⟩)
 
 /-! ### 4. Uniform `L^{2p}` bounds and weak-to-moment passage along rescaled sequences -/
@@ -788,7 +803,7 @@ private lemma rescaled_even_moment_bound
       _ ≤ (2 : ℝ) ^ (2 * p) * (M₁ + M₂) :=
           mul_le_mul_of_nonneg_left (add_le_add (hM₁ j).2 (hM₂ j).2) (by positivity)
 
-private lemma rescaled_poly_tendsto
+lemma rescaled_poly_tendsto
     (S : Phi4Setup) (st1 : Step1Result S)
     {R s : ℕ → ℝ} (hR : ∀ j, 1 ≤ R j) (hs : ∀ j, 0 < s j)
     {B : ℝ} (hB : 0 < B) (hBA : ∀ j, cubeAverage st1.G (R j) / (s j) ^ 2 ≤ B)

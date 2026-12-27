@@ -2,6 +2,9 @@
 module
 
 public import Phi4Critical.Model
+public import Phi4Critical.Proofs.Collar
+public import Phi4Critical.Proofs.Determination
+public import Phi4Critical.Proofs.Characteristic
 public import Phi4Critical.Proofs.Analysis3D
 public import Phi4Critical.Proofs.LatticeBasics
 public import Phi4Critical.Proofs.Step1Transfer
@@ -33,7 +36,7 @@ import Mathlib.Topology.Metrizable.Basic
 # Step 4 (Section 4): Lemma 2 (Euclidean invariance & reflection positivity) and `H_B(t)` monotonicity
 
 Proves:
-1. `lemma_2_proved`: proves `Lemma2Conclusion S` (conditional-kernel continuation in complex
+1. `lemma_2_proved`: proves `Lemma2Conclusion S.criticalLaw` (conditional-kernel continuation in complex
    mass `z` via Mathlib's identity theorem -> Euclidean invariance of `criticalLaw`; opposite-layer
    lattice reflection positivity -> all-plane reflection positivity of `criticalLaw`; passage of
    both properties to every accumulation law `ν` of `X_R / √A(R)`).
@@ -53,6 +56,7 @@ noncomputable section
 namespace Phi4Critical.Proofs.Step4Lemma2
 
 open Filter MeasureTheory Set Phi4Critical.Model
+open Phi4Critical.Proofs.Determination
 open Phi4Critical.Proofs.Analysis3D Phi4Critical.Proofs.LatticeBasics
 open Phi4Critical.Proofs.Step1Transfer Phi4Critical.Proofs.Step3Tightness
 open Phi4Critical.Witness
@@ -132,214 +136,6 @@ private lemma planeReflection_symm_eq_apply {x₀ v : E3} (hv : ‖v‖ = 1) (x 
 
 /-! ### 2. Separability of `RealTest` and uniqueness of tight weak limits on `FieldLaw` -/
 
-/-- `RealTest = SchwartzMap E3 ℝ` is separable (via compactly supported subspaces `S_M`
-embedding into countable products of `C(closedBall 0 M, ℝ)`). -/
-private lemma exists_countable_dense_realTest : ∃ seq : ℕ → RealTest, DenseRange seq := by
-  -- For each M : ℕ, S_M = {f : RealTest | tsupport f ⊆ closedBall 0 M} is second-countable
-  have hsep_M : ∀ M : ℕ, ∃ D : Set RealTest, D.Countable ∧
-      {f : RealTest | tsupport (f : E3 → ℝ) ⊆ Metric.closedBall (0 : E3) M} ⊆ closure D := by
-    intro M
-    let S_M : Set RealTest :=
-      {f : RealTest | tsupport (f : E3 → ℝ) ⊆ Metric.closedBall (0 : E3) M}
-    let B : Type := Metric.closedBall (0 : E3) (M : ℝ)
-    let eB := EuclideanSpace.basisFun (Fin 3) ℝ
-    let Y : Type := (n : ℕ) → (Fin n → Fin 3) → C(B, ℝ)
-    let Ψ : S_M → Y := fun f n α =>
-      ⟨fun x => iteratedFDeriv ℝ n (f.1 : E3 → ℝ) x.1 (fun i => eB (α i)),
-       (ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => E3) ℝ (fun i => eB (α i))).continuous.comp
-         (((f.1.smooth n).continuous_iteratedFDeriv le_rfl).comp continuous_subtypeVal)⟩
-    have hΨ_ind : Topology.IsInducing Ψ := by
-      rw [Topology.isInducing_iff_nhds]
-      intro f
-      ext U
-      rw [Filter.mem_comap]
-      constructor
-      · intro hU
-        rw [nhds_induced, Filter.mem_comap] at hU
-        obtain ⟨V, hV, hVU⟩ := hU
-        rw [(schwartz_withSeminorms ℝ E3 ℝ).mem_nhds_iff] at hV
-        obtain ⟨s, ε, hε, hball⟩ := hV
-        -- On S_M, seminorm (k, n) is controlled by (M^k * 3^n) * max_α ‖(Ψ g n α) - (Ψ f n α)‖
-        let Kmax : ℕ := s.sup Prod.fst
-        let Nmax : ℕ := s.sup Prod.snd
-        let C0 : ℝ := ((max (M : ℝ) 1) ^ Kmax) * ((3 : ℝ) ^ Nmax) + 1
-        have hC0 : 0 < C0 := by positivity
-        let δ : ℝ := ε / C0
-        have hδ : 0 < δ := div_pos hε hC0
-        let W : Set Y :=
-          ⋂ (p ∈ s), ⋂ (α : Fin p.2 → Fin 3),
-            {y : Y | dist (y p.2 α) (Ψ f p.2 α) < δ}
-        have hW_nhds : W ∈ 𝓝 (Ψ f) := by
-          refine Filter.biInter_mem s.finite_toSet |>.mpr fun p _ =>
-            Filter.iInter_mem.mpr fun α => ?_
-          have hcont : Continuous (fun y : Y => y p.2 α) :=
-            (continuous_apply α).comp (continuous_apply p.2)
-          exact hcont.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds (Ψ f p.2 α) hδ)
-        refine ⟨W, hW_nhds, fun g hg => hVU (hball ?_)⟩
-        change (s.sup (schwartzSeminormFamily ℝ E3 ℝ)) (g.1 - f.1) < ε
-        have hle_half : (s.sup (schwartzSeminormFamily ℝ E3 ℝ)) (g.1 - f.1) ≤
-            ((max (M : ℝ) 1) ^ Kmax * (3 : ℝ) ^ Nmax) * δ := by
-          refine Seminorm.finset_sup_apply_le (by positivity) fun p hp => ?_
-          have hkp : p.1 ≤ Kmax := Finset.le_sup (f := Prod.fst) hp
-          have hnp : p.2 ≤ Nmax := Finset.le_sup (f := Prod.snd) hp
-          have hdist : ∀ α : Fin p.2 → Fin 3, dist (Ψ g p.2 α) (Ψ f p.2 α) < δ := fun α => by
-            have := mem_iInter.mp (mem_iInter₂.mp hg p hp) α
-            exact this
-          refine SchwartzMap.seminorm_le_bound ℝ p.1 p.2 (g.1 - f.1) (by positivity) fun x => ?_
-          by_cases hx : x ∈ Metric.closedBall (0 : E3) (M : ℝ)
-          · have hnorm_x : ‖x‖ ≤ max (M : ℝ) 1 := by
-              rw [Metric.mem_closedBall, dist_zero_right] at hx
-              exact hx.trans (le_max_left _ _)
-            have hx_pow : ‖x‖ ^ p.1 ≤ (max (M : ℝ) 1) ^ Kmax :=
-              (pow_le_pow_left₀ (norm_nonneg x) hnorm_x p.1).trans
-                (pow_le_pow_right₀ (le_max_right _ _) hkp)
-            have hml : ‖iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x‖ ≤
-                (3 : ℝ) ^ p.2 * δ := by
-              refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun m => ?_
-              have hexp : ∀ i : Fin p.2, m i = ∑ j : Fin 3, (m i j) • eB j := fun i => by
-                simpa [eB] using (EuclideanSpace.basisFun (Fin 3) ℝ).sum_repr (m i) |>.symm
-              have hL_eq : iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x m =
-                  ∑ α : Fin p.2 → Fin 3, (∏ i : Fin p.2, m i (α i)) *
-                    iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x (fun i => eB (α i)) := by
-                conv_lhs => rw [show m = fun i => ∑ j : Fin 3, (m i j) • eB j from funext hexp]
-                rw [ContinuousMultilinearMap.map_sum_finset]
-                refine Finset.sum_congr rfl fun α _ => ?_
-                rw [ContinuousMultilinearMap.map_smul_univ, smul_eq_mul]
-              rw [hL_eq]
-              calc ‖∑ α : Fin p.2 → Fin 3, (∏ i : Fin p.2, m i (α i)) *
-                      iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x (fun i => eB (α i))‖
-                  ≤ ∑ α : Fin p.2 → Fin 3, ‖(∏ i : Fin p.2, m i (α i)) *
-                      iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x (fun i => eB (α i))‖ :=
-                    norm_sum_le _ _
-                _ ≤ ∑ _α : Fin p.2 → Fin 3, (∏ i : Fin p.2, ‖m i‖) * δ := by
-                    refine Finset.sum_le_sum fun α _ => ?_
-                    rw [norm_mul, norm_prod]
-                    refine mul_le_mul ?_ ?_ (norm_nonneg _) (Finset.prod_nonneg fun _ _ => norm_nonneg _)
-                    · have hprod_le : ∏ i : Fin p.2, ‖m i (α i)‖ ≤ ∏ i : Fin p.2, ‖m i‖ := by
-                        have hle_i : ∀ i : Fin p.2, ‖m i (α i)‖ ≤ ‖m i‖ :=
-                          fun i => by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (m i) (α i)
-                        induction (Finset.univ : Finset (Fin p.2)) using Finset.induction_on with
-                        | empty => simp
-                        | insert a s ha ih =>
-                          rw [Finset.prod_insert ha, Finset.prod_insert ha]
-                          exact mul_le_mul (hle_i a) ih
-                            (Finset.prod_nonneg fun _ _ => norm_nonneg _) (norm_nonneg _)
-                      exact hprod_le
-                    · have hsub_fderiv :
-                          iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x (fun i => eB (α i)) =
-                          (Ψ g p.2 α) ⟨x, hx⟩ - (Ψ f p.2 α) ⟨x, hx⟩ := by
-                        have hgf : ((g.1 - f.1 : RealTest) : E3 → ℝ) = (g.1 : E3 → ℝ) - (f.1 : E3 → ℝ) := rfl
-                        rw [hgf, iteratedFDeriv_sub (g.1.smooth p.2) (f.1.smooth p.2)]
-                        rfl
-                      rw [hsub_fderiv, Real.norm_eq_abs, ← Real.dist_eq]
-                      exact (ContinuousMap.dist_apply_le_dist ⟨x, hx⟩).trans (hdist α).le
-                _ = (Fintype.card (Fin p.2 → Fin 3) : ℝ) * ((∏ i : Fin p.2, ‖m i‖) * δ) := by
-                    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-                _ = (3 : ℝ) ^ p.2 * δ * ∏ i : Fin p.2, ‖m i‖ := by
-                    simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
-                    ring
-            have h3p : (3 : ℝ) ^ p.2 ≤ (3 : ℝ) ^ Nmax :=
-              pow_le_pow_right₀ (by norm_num) hnp
-            calc ‖x‖ ^ p.1 * ‖iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x‖
-                ≤ (max (M : ℝ) 1) ^ Kmax * ((3 : ℝ) ^ p.2 * δ) :=
-                  mul_le_mul hx_pow hml (norm_nonneg _) (by positivity)
-              _ ≤ (max (M : ℝ) 1) ^ Kmax * ((3 : ℝ) ^ Nmax * δ) := by gcongr
-              _ = ((max (M : ℝ) 1) ^ Kmax * (3 : ℝ) ^ Nmax) * δ := by ring
-          · have hopen : IsOpen (Metric.closedBall (0 : E3) (M : ℝ))ᶜ :=
-              Metric.isClosed_closedBall.isOpen_compl
-            have hzero_nhds : Filter.EventuallyEq (𝓝 x) ((g.1 - f.1 : RealTest) : E3 → ℝ) 0 := by
-              filter_upwards [hopen.mem_nhds hx] with y hy
-              have hg0 : (g.1 : E3 → ℝ) y = 0 := by
-                by_contra hne; exact hy (g.2 (subset_tsupport _ hne))
-              have hf0 : (f.1 : E3 → ℝ) y = 0 := by
-                by_contra hne; exact hy (f.2 (subset_tsupport _ hne))
-              change g.1 y - f.1 y = 0
-              linarith
-            have hzero_fderiv : iteratedFDeriv ℝ p.2 ((g.1 - f.1 : RealTest) : E3 → ℝ) x = 0 := by
-              have h1 := Filter.EventuallyEq.iteratedFDerivWithin (𝕜 := ℝ) (s := univ)
-                (by simpa [nhdsWithin_univ] using hzero_nhds) p.2
-              have h2 := h1.self_of_nhdsWithin (mem_univ x)
-              rw [iteratedFDerivWithin_univ, iteratedFDerivWithin_univ] at h2
-              change iteratedFDeriv ℝ p.2 ((g.1 : E3 → ℝ) - (f.1 : E3 → ℝ)) x = 0
-              rw [h2]
-              change iteratedFDeriv ℝ p.2 (fun _ : E3 => (0 : ℝ)) x = 0
-              cases p.2 with
-              | zero => ext m; simp
-              | succ k =>
-                have hconst : iteratedFDeriv ℝ (k + 1) (fun _ : E3 => (0 : ℝ)) = 0 :=
-                  iteratedFDeriv_const_of_ne (Nat.succ_ne_zero k) (0 : ℝ)
-                exact congr_fun hconst x
-            rw [hzero_fderiv]
-            simp only [norm_zero, mul_zero]
-            positivity
-        refine lt_of_le_of_lt hle_half ?_
-        dsimp [δ, C0]
-        rw [mul_div_assoc', div_lt_iff₀ hC0]
-        nlinarith
-      · rintro ⟨W, hW, hWU⟩
-        have hΨ_cont : Continuous Ψ := by
-          refine continuous_pi fun n => continuous_pi fun α => continuous_iff_continuousAt.mpr fun g => ?_
-          change Tendsto (fun h : S_M => Ψ h n α) (𝓝 g) (𝓝 (Ψ g n α))
-          rw [Metric.tendsto_nhds]
-          intro ε hε
-          have hsem_cont : Continuous (fun h : S_M =>
-              schwartzSeminormFamily ℝ E3 ℝ (0, n) (h.1 - g.1)) :=
-            ((schwartz_withSeminorms ℝ E3 ℝ).continuous_seminorm (0, n)).comp
-              (continuous_subtype_val.sub continuous_const)
-          have hmem : {h : S_M | schwartzSeminormFamily ℝ E3 ℝ (0, n) (h.1 - g.1) < ε} ∈ 𝓝 g :=
-            hsem_cont.continuousAt.preimage_mem_nhds (by
-              have h0 : schwartzSeminormFamily ℝ E3 ℝ (0, n) (g.1 - g.1) = 0 := by
-                rw [sub_self, map_zero]
-              show Iio ε ∈ 𝓝 (schwartzSeminormFamily ℝ E3 ℝ (0, n) (g.1 - g.1))
-              rw [h0]; exact Iio_mem_nhds hε)
-          filter_upwards [hmem] with h hh
-          have hle_dist : dist (Ψ h n α) (Ψ g n α) ≤
-              schwartzSeminormFamily ℝ E3 ℝ (0, n) (h.1 - g.1) := by
-            rw [ContinuousMap.dist_le (apply_nonneg _ _)]
-            intro x
-            rw [Real.dist_eq]
-            have hsub : (Ψ h n α) x - (Ψ g n α) x =
-                iteratedFDeriv ℝ n ((h.1 - g.1 : RealTest) : E3 → ℝ) x.1 (fun i => eB (α i)) := by
-              have hhg : ((h.1 - g.1 : RealTest) : E3 → ℝ) = (h.1 : E3 → ℝ) - (g.1 : E3 → ℝ) := rfl
-              rw [hhg, iteratedFDeriv_sub (h.1.smooth n) (g.1.smooth n)]
-              rfl
-            rw [hsub]
-            have hle1 := ContinuousMultilinearMap.le_opNorm
-              (iteratedFDeriv ℝ n ((h.1 - g.1 : RealTest) : E3 → ℝ) x.1) (fun i => eB (α i))
-            have hprod1 : ∏ i : Fin n, ‖eB (α i)‖ = 1 :=
-              Finset.prod_eq_one fun i _ => (EuclideanSpace.basisFun (Fin 3) ℝ).orthonormal.1 (α i)
-            rw [hprod1, mul_one] at hle1
-            have hle2 := SchwartzMap.le_seminorm ℝ 0 n (h.1 - g.1) x.1
-            simp only [pow_zero, one_mul] at hle2
-            exact hle1.trans hle2
-          exact lt_of_le_of_lt hle_dist hh
-        exact Filter.mem_of_superset (hΨ_cont.continuousAt.preimage_mem_nhds hW) hWU
-    -- Actually prove continuity of Ψ cleanly outside Metric.continuous_iff (S_M is not MetricSpace)
-    haveI : SecondCountableTopology Y := inferInstance
-    haveI : SecondCountableTopology S_M := hΨ_ind.secondCountableTopology
-    haveI : TopologicalSpace.SeparableSpace S_M := inferInstance
-    obtain ⟨D₀, hD₀_cnt, hD₀_dense⟩ := TopologicalSpace.exists_countable_dense S_M
-    refine ⟨Subtype.val '' D₀, hD₀_cnt.image _, fun f hf => ?_⟩
-    have hmem : (⟨f, hf⟩ : S_M) ∈ closure D₀ := hD₀_dense ⟨f, hf⟩
-    exact image_closure_subset_closure_image continuous_subtype_val ⟨⟨f, hf⟩, hmem, rfl⟩
-  choose D hD_cnt hD_sub using hsep_M
-  let D_all : Set RealTest := ⋃ M : ℕ, D M
-  have hD_all_cnt : D_all.Countable := Set.countable_iUnion hD_cnt
-  have hD_all_dense : Dense D_all := by
-    intro f
-    have hf_cl : f ∈ closure {g : RealTest | HasCompactSupport (g : E3 → ℝ)} :=
-      SchwartzMap.dense_hasCompactSupport f
-    have hsub : {g : RealTest | HasCompactSupport (g : E3 → ℝ)} ⊆ closure D_all := by
-      intro g hg
-      obtain ⟨R, hR⟩ := hg.isCompact.isBounded.subset_closedBall (0 : E3)
-      obtain ⟨M, hM⟩ := exists_nat_ge R
-      have hgM : tsupport (g : E3 → ℝ) ⊆ Metric.closedBall (0 : E3) M :=
-        hR.trans (Metric.closedBall_subset_closedBall hM)
-      exact closure_mono (subset_iUnion D M) (hD_sub M hgM)
-    exact closure_minimal hsub isClosed_closure hf_cl
-  have hne : D_all.Nonempty := hD_all_dense.nonempty
-  obtain ⟨seq, hseq_range⟩ := hD_all_cnt.exists_eq_range hne
-  exact ⟨seq, by unfold DenseRange; rw [← hseq_range]; exact hD_all_dense⟩
 
 /-- Continuous injection `TemperedField → (ℕ → ℝ)` induced by a countable dense sequence
 in `RealTest`. -/
@@ -643,79 +439,7 @@ private lemma fieldLaw_eq_of_tight_of_forall_bcf_eq
     have h2 := hlim_of μ₂
     simp_rw [hlint_eq_bcf] at h1
     exact tendsto_nhds_unique h1 h2
-  have hex_K : ∀ n : ℕ, ∃ K : Set TemperedField, IsCompact K ∧
-      μ₂.toMeasure Kᶜ ≤ ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
-    intro n
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at htight
-    obtain ⟨K, hK, hK_le⟩ := htight (ENNReal.ofReal (1 / ((n : ℝ) + 1)))
-      (ENNReal.ofReal_pos.mpr (by positivity))
-    exact ⟨K, hK, hK_le μ₂.toMeasure rfl⟩
-  choose K hK_comp hK_compl using hex_K
-  have hrestrict_eq : ∀ n : ℕ, μ₁.toMeasure.restrict (K n) = μ₂.toMeasure.restrict (K n) := by
-    intro n
-    haveI : IsFiniteMeasure (μ₁.toMeasure.restrict (K n)) := inferInstance
-    haveI : IsFiniteMeasure (μ₂.toMeasure.restrict (K n)) := inferInstance
-    refine MeasureTheory.ext_of_generate_finite {F : Set TemperedField | IsClosed F}
-      borel_eq_generateFrom_isClosed isPiSystem_isClosed ?_ ?_
-    · intro F hF
-      rw [Measure.restrict_apply hF.measurableSet, Measure.restrict_apply hF.measurableSet]
-      exact hcompact_eq (F ∩ K n) ((hK_comp n).inter_left hF)
-    · rw [Measure.restrict_apply_univ, Measure.restrict_apply_univ]
-      exact hcompact_eq (K n) (hK_comp n)
-  apply Subtype.ext
-  ext A hA
-  have hdiff : ∀ n : ℕ, |μ₁.toMeasure.real A - μ₂.toMeasure.real A| ≤ 2 / ((n : ℝ) + 1) := by
-    intro n
-    have hsub_eq : μ₁.toMeasure (A ∩ K n) = μ₂.toMeasure (A ∩ K n) := by
-      have := congr_arg (fun m : Measure TemperedField => m A) (hrestrict_eq n)
-      simpa only [Measure.restrict_apply hA] using this
-    have hsplit : ∀ (ρ : FieldLaw),
-        ρ.toMeasure.real A - ρ.toMeasure.real (A ∩ K n) ≤ ρ.toMeasure.real (K n)ᶜ := by
-      intro ρ
-      have hdisj : Disjoint (A ∩ K n) (A \ K n) :=
-        Set.disjoint_left.mpr fun _ h1 h2 => h2.2 h1.2
-      have h1 : ρ.toMeasure A = ρ.toMeasure (A ∩ K n) + ρ.toMeasure (A \ K n) := by
-        rw [← measure_union hdisj (hA.diff (hK_comp n).measurableSet), Set.inter_union_sdiff]
-      have h2 : ρ.toMeasure (A \ K n) ≤ ρ.toMeasure (K n)ᶜ := measure_mono fun _ h => h.2
-      have hreal : ρ.toMeasure.real A = ρ.toMeasure.real (A ∩ K n) + ρ.toMeasure.real (A \ K n) := by
-        simp only [measureReal_def, h1, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
-      have hreal2 : ρ.toMeasure.real (A \ K n) ≤ ρ.toMeasure.real (K n)ᶜ :=
-        ENNReal.toReal_mono (measure_ne_top _ _) h2
-      linarith
-    have hmon : ∀ (ρ : FieldLaw), ρ.toMeasure.real (A ∩ K n) ≤ ρ.toMeasure.real A := fun ρ =>
-      ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono Set.inter_subset_left)
-    have hcompl_eq : μ₁.toMeasure (K n)ᶜ = μ₂.toMeasure (K n)ᶜ := by
-      have h1 := measure_add_measure_compl (μ := μ₁.toMeasure) (hK_comp n).measurableSet
-      have h2 := measure_add_measure_compl (μ := μ₂.toMeasure) (hK_comp n).measurableSet
-      rw [measure_univ] at h1 h2
-      rw [hcompact_eq (K n) (hK_comp n)] at h1
-      have hne : μ₂.toMeasure (K n) ≠ ⊤ := measure_ne_top _ _
-      rw [← ENNReal.add_sub_cancel_left hne (b := μ₁.toMeasure (K n)ᶜ), h1,
-        ← h2, ENNReal.add_sub_cancel_left hne]
-    have hcompl_real : μ₂.toMeasure.real (K n)ᶜ ≤ 1 / ((n : ℝ) + 1) := by
-      have h1 := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hK_compl n)
-      rwa [ENNReal.toReal_ofReal (by positivity)] at h1
-    have hcompl1_real : μ₁.toMeasure.real (K n)ᶜ ≤ 1 / ((n : ℝ) + 1) := by
-      rw [measureReal_def, hcompl_eq]; exact hcompl_real
-    have hA_int_real : μ₁.toMeasure.real (A ∩ K n) = μ₂.toMeasure.real (A ∩ K n) := by
-      simp only [measureReal_def, hsub_eq]
-    rw [abs_le]
-    have s1 := hsplit μ₁; have s2 := hsplit μ₂
-    have m1 := hmon μ₁; have m2 := hmon μ₂
-    rw [hA_int_real] at s1 m1
-    have htwo : 2 / ((n : ℝ) + 1) = 1 / ((n : ℝ) + 1) + 1 / ((n : ℝ) + 1) := by ring
-    rw [htwo]; constructor <;> linarith
-  have hreal_eq : μ₁.toMeasure.real A = μ₂.toMeasure.real A := by
-    apply eq_of_abs_sub_le_all
-    intro ε hε
-    obtain ⟨n, hn⟩ := exists_nat_gt (2 / ε)
-    have hlt : 2 / ((n : ℝ) + 1) < ε := by
-      rw [div_lt_iff₀ (by positivity)]
-      have h1 := (div_lt_iff₀ hε).mp hn
-      nlinarith
-    exact (hdiff n).trans hlt.le
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁.toMeasure A)
-    (measure_ne_top μ₂.toMeasure A)).mp hreal_eq
+  exact eq_of_compact htight hcompact_eq
 
 /-! ### 3. Pushforward conditional expectation and entire power series for Lemma 2 -/
 
@@ -1266,7 +990,7 @@ private lemma torusLaw_ae_iff_of_tilt
 /-- Derivation (the paper, §4) of the joint subsequential limit `J` of `(X_a, Q_a)` at base mass `b`
 and its exponential-tilt marginal identification `T_{L,m}` for every real mass `m`, proved from
 the explicit periodic lattice Gibbs measure, `Goel287Inputs.torus_mesh_weak_limit`,
-`Goel287Inputs.prop_3_2_mass_shift`, and model-independent Prokhorov product compactness. -/
+the proved one-shift estimate `lattice_mass_shift`, and model-independent Prokhorov product compactness. -/
 private lemma torus_joint_limit_and_tilt
     (S : Phi4Setup) (hG : Goel287Inputs S) (hStd : StandardAnalysisInputs)
     (b : ℝ) (hb : hG.b_high ≤ b) (k : ℕ) (hk : hG.k_min ≤ k) :
@@ -1284,11 +1008,11 @@ private lemma torus_joint_limit_and_tilt
   have hprob_b : ∀ n, IsProbabilityMeasure (μb n) := fun n =>
     latticeGibbsMeasure_isProbabilityMeasure n hL S.lam (1 + b + S.B_a n) S.hlam
   let pairMap : ∀ n : ℕ, (LatSite n hL → ℝ) → TemperedField × ℝ := fun n φ =>
-    (latticeToField n hL φ, latticeCenteredSquare n hL (S.C_a0 n) φ)
+    ((hG.frame k).latticeField n φ, latticeCenteredSquare n hL (S.C_a0 n) φ)
   have hpair_cont : ∀ n : ℕ, Continuous (pairMap n) := by
     intro n
     refine Continuous.prodMk ?_ ?_
-    · unfold latticeToField; fun_prop
+    · exact (hG.frame k).latticeField_continuous n
     · unfold latticeCenteredSquare; fun_prop
   let ν : ℕ → ProbabilityMeasure (TemperedField × ℝ) := fun n =>
     haveI := hprob_b n
@@ -1301,7 +1025,7 @@ private lemma torus_joint_limit_and_tilt
       Tendsto (fun n => ∫ p, Φ p.1 ∂(ν n).toMeasure) atTop
         (𝓝 (∫ ω, Φ ω ∂(S.torusLaw k b).toMeasure)) := by
     intro Φ
-    have heq : ∀ n, ∫ p, Φ p.1 ∂(ν n).toMeasure = ∫ φ, Φ (latticeToField n hL φ) ∂(μb n) := by
+    have heq : ∀ n, ∫ p, Φ p.1 ∂(ν n).toMeasure = ∫ φ, Φ ((hG.frame k).latticeField n φ) ∂(μb n) := by
       intro n
       haveI := hprob_b n
       exact integral_map (hpair_cont n).measurable.aemeasurable
@@ -1423,7 +1147,7 @@ private lemma torus_joint_limit_and_tilt
   -- Step 2: Uniform integrability passage for Φ(X) * exp((b - m) Q / 2) along φ_sub
   have htilt_lim_bcf : ∀ (m : ℝ) (Φ : BoundedContinuousFunction TemperedField ℝ),
       Tendsto (fun j =>
-        ∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+        ∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
             Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ)
           ∂(μb (φ_sub j)))
         atTop
@@ -1512,7 +1236,7 @@ private lemma torus_joint_limit_and_tilt
     have hmid : |∫ p, ΨK p ∂(ν (φ_sub j)).toMeasure - ∫ p, ΨK p ∂J.toMeasure| < ε / 3 := by
       simpa [Real.dist_eq] using hN₁ j hj₁
     have hmap_K : ∫ p, ΨK p ∂(ν (φ_sub j)).toMeasure =
-        ∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+        ∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           min (Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2)) K
         ∂(μb (φ_sub j)) :=
       integral_map (hpair_cont (φ_sub j)).measurable.aemeasurable ΨK.continuous.aestronglyMeasurable
@@ -1543,10 +1267,10 @@ private lemma torus_joint_limit_and_tilt
       (1 + b + S.B_a (φ_sub j)) (S.C_a0 (φ_sub j)) A S.hlam
     have hQ_cont_j : Continuous (latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j))) := by
       unfold latticeCenteredSquare; fun_prop
-    have hlf_cont_j : Continuous (latticeToField (φ_sub j) hL) := by
-      unfold latticeToField; fun_prop
+    have hlf_cont_j : Continuous ((hG.frame k).latticeField (φ_sub j)) := by
+      exact (hG.frame k).latticeField_continuous (φ_sub j)
     have hint_lat_full : Integrable (fun φ =>
-        Φ (latticeToField (φ_sub j) hL φ) *
+        Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2))
         (μb (φ_sub j)) := by
       refine (hint_latA.const_mul M_Φ).mono'
@@ -1565,7 +1289,7 @@ private lemma torus_joint_limit_and_tilt
               dsimp [A]; nlinarith [abs_nonneg (b - m), abs_nonneg (latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ)]
       exact mul_le_mul (hMΦ _) hexp_le (Real.exp_pos _).le hMΦ_nn
     have hint_lat_K : Integrable (fun φ =>
-        Φ (latticeToField (φ_sub j) hL φ) *
+        Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           min (Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2)) K)
         (μb (φ_sub j)) :=
       Integrable.of_bound ((Φ.continuous.comp hlf_cont_j).mul
@@ -1573,29 +1297,29 @@ private lemma torus_joint_limit_and_tilt
         (M_Φ * K) (Eventually.of_forall fun φ => by
           rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (le_min (Real.exp_pos _).le hK_pos.le)]
           exact mul_le_mul (hMΦ _) (min_le_right _ _) (le_min (Real.exp_pos _).le hK_pos.le) hMΦ_nn)
-    have herr_lat : |∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+    have herr_lat : |∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ) ∂(μb (φ_sub j)) -
         ∫ p, ΨK p ∂(ν (φ_sub j)).toMeasure| ≤ M_Φ * C_lat / K := by
-      have harg : (fun φ => Φ (latticeToField (φ_sub j) hL φ) *
+      have harg : (fun φ => Φ ((hG.frame k).latticeField (φ_sub j) φ) *
             Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ)) =
-          fun φ => Φ (latticeToField (φ_sub j) hL φ) *
+          fun φ => Φ ((hG.frame k).latticeField (φ_sub j) φ) *
             Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2) := by
         funext φ; congr 2; ring
       rw [harg, hmap_K, ← integral_sub hint_lat_full hint_lat_K]
-      calc |∫ φ, (Φ (latticeToField (φ_sub j) hL φ) *
+      calc |∫ φ, (Φ ((hG.frame k).latticeField (φ_sub j) φ) *
               Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2) -
-            Φ (latticeToField (φ_sub j) hL φ) *
+            Φ ((hG.frame k).latticeField (φ_sub j) φ) *
               min (Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2)) K)
               ∂(μb (φ_sub j))|
-          ≤ ∫ φ, |Φ (latticeToField (φ_sub j) hL φ) *
+          ≤ ∫ φ, |Φ ((hG.frame k).latticeField (φ_sub j) φ) *
               Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2) -
-            Φ (latticeToField (φ_sub j) hL φ) *
+            Φ ((hG.frame k).latticeField (φ_sub j) φ) *
               min (Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2)) K|
               ∂(μb (φ_sub j)) := by
             simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm
-              (fun φ => Φ (latticeToField (φ_sub j) hL φ) *
+              (fun φ => Φ ((hG.frame k).latticeField (φ_sub j) φ) *
                 Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2) -
-              Φ (latticeToField (φ_sub j) hL φ) *
+              Φ ((hG.frame k).latticeField (φ_sub j) φ) *
                 min (Real.exp ((b - m) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ / 2)) K)
         _ ≤ ∫ φ, (M_Φ / K) * Real.exp (A * |latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ|)
               ∂(μb (φ_sub j)) := by
@@ -1616,10 +1340,10 @@ private lemma torus_joint_limit_and_tilt
         dsimp [K]; field_simp
       linarith
     rw [Real.dist_eq]
-    have htri : |∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+    have htri : |∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ) ∂(μb (φ_sub j)) -
         ∫ p, Φ p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure| ≤
-      |∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+      |∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
           Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ) ∂(μb (φ_sub j)) -
         ∫ p, ΨK p ∂(ν (φ_sub j)).toMeasure| +
       |∫ p, ΨK p ∂(ν (φ_sub j)).toMeasure - ∫ p, ΨK p ∂J.toMeasure| +
@@ -1692,7 +1416,7 @@ private lemma torus_joint_limit_and_tilt
         rw [hcongr, div_eq_inv_mul]
       rw [hlhs]
       have hlim_rhs : Tendsto (fun j =>
-          ∫ φ, Φ (latticeToField (φ_sub j) hL φ)
+          ∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ)
             ∂(latticeGibbsMeasure (φ_sub j) hL S.lam (1 + m + S.B_a (φ_sub j))))
           atTop (𝓝 (∫ ω, Φ ω ∂(S.torusLaw k m).toMeasure)) :=
         ((hG.torus_mesh_weak_limit k hk m).2 Φ).comp hφ_mono.tendsto_atTop
@@ -1704,24 +1428,24 @@ private lemma torus_joint_limit_and_tilt
         simpa [Z, w] using htilt_lim_bcf m (BoundedContinuousFunction.const TemperedField (1 : ℝ))
       have hlim_div := hlim_num.div hlim_den hZ_pos.ne'
       have hlat_eq : ∀ j,
-          ∫ φ, Φ (latticeToField (φ_sub j) hL φ)
+          ∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ)
             ∂(latticeGibbsMeasure (φ_sub j) hL S.lam (1 + m + S.B_a (φ_sub j))) =
-          (∫ φ, Φ (latticeToField (φ_sub j) hL φ) *
+          (∫ φ, Φ ((hG.frame k).latticeField (φ_sub j) φ) *
               Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ)
             ∂(μb (φ_sub j))) /
           (∫ φ, Real.exp (((b - m) / 2) * latticeCenteredSquare (φ_sub j) hL (S.C_a0 (φ_sub j)) φ)
             ∂(μb (φ_sub j))) := by
         intro j
         obtain ⟨C, hC⟩ := Φ.map_bounded'
-        have hlf_c : Continuous (latticeToField (φ_sub j) hL) := by
-          unfold latticeToField; fun_prop
+        have hlf_c : Continuous ((hG.frame k).latticeField (φ_sub j)) := by
+          exact (hG.frame k).latticeField_continuous (φ_sub j)
         have h1 := latticeGibbsMeasure_tilt_integral (φ_sub j) hL S.lam
           (1 + b + S.B_a (φ_sub j)) (1 + m + S.B_a (φ_sub j)) (S.C_a0 (φ_sub j)) S.hlam
-          (fun φ => Φ (latticeToField (φ_sub j) hL φ))
+          (fun φ => Φ ((hG.frame k).latticeField (φ_sub j) φ))
           (Φ.continuous.comp hlf_c).aestronglyMeasurable (|Φ 0| + max C 0) (fun φ => by
-            have h1 : |Φ (latticeToField (φ_sub j) hL φ) - Φ 0| ≤ C := by
-              simpa [Real.dist_eq] using hC (latticeToField (φ_sub j) hL φ) 0
-            have h2 := abs_sub_abs_le_abs_sub (Φ (latticeToField (φ_sub j) hL φ)) (Φ 0)
+            have h1 : |Φ ((hG.frame k).latticeField (φ_sub j) φ) - Φ 0| ≤ C := by
+              simpa [Real.dist_eq] using hC ((hG.frame k).latticeField (φ_sub j) φ) 0
+            have h2 := abs_sub_abs_le_abs_sub (Φ ((hG.frame k).latticeField (φ_sub j) φ)) (Φ 0)
             linarith [le_max_left C 0])
         have hdiff_b : 1 + b + S.B_a (φ_sub j) - (1 + m + S.B_a (φ_sub j)) = b - m := by ring
         simpa only [hdiff_b] using h1
@@ -1755,39 +1479,39 @@ private lemma torus_joint_limit_and_tilt
       funext p; rw [smul_eq_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, mul_comm]
     rw [hcongr, div_eq_inv_mul]
 
-/-- Pointwise entire power-series representation of `hG.condKernel D m · F` under `π_b`. -/
+/-- Pointwise entire power-series representation of `hG.predict D m · F` under `π_b`. -/
 private lemma exists_condKernel_entire_rep
     (S : Phi4Setup) (hG : Goel287Inputs S) (hStd : StandardAnalysisInputs)
     (b : ℝ) (hb : hG.b_high ≤ b) (D : hG.Domain) (T' : EuclideanMotion)
     (F : TemperedField → ℝ) (hF : hG.IsInteriorTest D F) :
-    letI : MeasurableSpace (hG.TraceSpace D) := hG.traceMeas D
+    letI : MeasurableSpace (hG.View D) := hG.viewMeas D
     let μ_b := (S.torusLaw (hG.domEnclosing D T') b).toMeasure
-    let π_b := μ_b.map (hG.traceMap D)
-    ∃ (numC denC : hG.TraceSpace D → ℂ → ℂ),
+    let π_b := μ_b.map (hG.observe D)
+    ∃ (numC denC : hG.View D → ℂ → ℂ),
       (∀ᵐ s ∂π_b, AnalyticOnNhd ℂ (numC s) univ ∧ AnalyticOnNhd ℂ (denC s) univ) ∧
       (∀ m : ℝ,
         (∀ᵐ s ∂π_b, 0 < (denC s (m : ℂ)).re) ∧
         (∀ᵐ s ∂π_b,
-          (hG.condKernel D m s F : ℂ) * denC s (m : ℂ) = numC s (m : ℂ))) ∧
+          (hG.predict D m s F : ℂ) * denC s (m : ℂ) = numC s (m : ℂ))) ∧
       (∀ m : ℝ, ∀ E : Set TemperedField, MeasurableSet E →
         ((S.torusLaw (hG.domEnclosing D T') m).toMeasure E = 0 ↔ μ_b E = 0)) := by
-  letI : MeasurableSpace (hG.TraceSpace D) := hG.traceMeas D
+  letI : MeasurableSpace (hG.View D) := hG.viewMeas D
   let L := hG.domEnclosing D T'
   let μ_b := (S.torusLaw L b).toMeasure
-  let π_b := μ_b.map (hG.traceMap D)
+  let π_b := μ_b.map (hG.observe D)
   haveI : IsProbabilityMeasure π_b :=
-    ⟨by rw [Measure.map_apply (hG.traceMap_measurable D) MeasurableSet.univ, preimage_univ,
+    ⟨by rw [Measure.map_apply (hG.observe_measurable D) MeasurableSet.univ, preimage_univ,
       measure_univ]⟩
   obtain ⟨J, hJ_fst, hJ_exp, hJ_tilt⟩ :=
     torus_joint_limit_and_tilt S hG hStd b hb L (hG.hdomEnclosing D T')
   obtain ⟨MF, hMF⟩ := hG.interiorTest_bounded D F hF
   have hMF_nn : 0 ≤ MF := le_trans (abs_nonneg _) (hMF 0)
   have hF_meas : Measurable F := hG.interiorTest_measurable D F hF
-  let π_J : TemperedField × ℝ → hG.TraceSpace D := fun p => hG.traceMap D p.1
-  have hπJ_meas : Measurable π_J := (hG.traceMap_measurable D).comp measurable_fst
+  let π_J : TemperedField × ℝ → hG.View D := fun p => hG.observe D p.1
+  have hπJ_meas : Measurable π_J := (hG.observe_measurable D).comp measurable_fst
   have hJ_map : J.toMeasure.map π_J = π_b := by
-    change J.toMeasure.map ((hG.traceMap D) ∘ Prod.fst) = μ_b.map (hG.traceMap D)
-    rw [← Measure.map_map (hG.traceMap_measurable D) measurable_fst, hJ_fst]
+    change J.toMeasure.map ((hG.observe D) ∘ Prod.fst) = μ_b.map (hG.observe D)
+    rw [← Measure.map_map (hG.observe_measurable D) measurable_fst, hJ_fst]
   have hpow_memLp : ∀ k : ℕ, MemLp (fun p : TemperedField × ℝ => p.2 ^ k) 2 J.toMeasure := by
     intro k
     have hmeas : AEStronglyMeasurable (fun p : TemperedField × ℝ => p.2 ^ k) J.toMeasure :=
@@ -1825,15 +1549,15 @@ private lemma exists_condKernel_entire_rep
       rw [← sq_abs (F p.1)]
       exact sq_le_sq' (by linarith [abs_nonneg (F p.1), hMF p.1]) (hMF p.1)
     exact mul_le_mul_of_nonneg_right hFp (sq_nonneg _)
-  have hex_num : ∀ k : ℕ, ∃ h : hG.TraceSpace D → ℝ,
+  have hex_num : ∀ k : ℕ, ∃ h : hG.View D → ℝ,
       StronglyMeasurable h ∧ Integrable h π_b ∧
-      (∀ E : Set (hG.TraceSpace D), MeasurableSet E →
+      (∀ E : Set (hG.View D), MeasurableSet E →
         ∫ s in E, h s ∂π_b = ∫ p in π_J ⁻¹' E, F p.1 * p.2 ^ k ∂J.toMeasure) ∧
       ∫ s, |h s| ∂π_b ≤ ∫ p, |F p.1 * p.2 ^ k| ∂J.toMeasure := fun k => by
     simpa only [hJ_map] using exists_condExp_push hπJ_meas (hFpow_memLp k)
-  have hex_den : ∀ k : ℕ, ∃ h : hG.TraceSpace D → ℝ,
+  have hex_den : ∀ k : ℕ, ∃ h : hG.View D → ℝ,
       StronglyMeasurable h ∧ Integrable h π_b ∧
-      (∀ E : Set (hG.TraceSpace D), MeasurableSet E →
+      (∀ E : Set (hG.View D), MeasurableSet E →
         ∫ s in E, h s ∂π_b = ∫ p in π_J ⁻¹' E, p.2 ^ k ∂J.toMeasure) ∧
       ∫ s, |h s| ∂π_b ≤ ∫ p, |p.2 ^ k| ∂J.toMeasure := fun k => by
     simpa only [hJ_map] using exists_condExp_push hπJ_meas (hpow_memLp k)
@@ -1997,13 +1721,13 @@ private lemma exists_condKernel_entire_rep
         (hterm_summ_den R)
     filter_upwards [ae_lt_top (Measurable.tsum hmeas_k) hlint_fin.ne] with s hs
     exact (summable_iff_tsum_ofReal_ne_top fun k => by positivity).mpr hs.ne
-  let numC : hG.TraceSpace D → ℂ → ℂ := fun s z =>
+  let numC : hG.View D → ℂ → ℂ := fun s z =>
     ∑' k : ℕ, (((b - z) / 2) ^ k / (k.factorial : ℂ)) * (a_num k s : ℂ)
-  let denC : hG.TraceSpace D → ℂ → ℂ := fun s z =>
+  let denC : hG.View D → ℂ → ℂ := fun s z =>
     ∑' k : ℕ, (((b - z) / 2) ^ k / (k.factorial : ℂ)) * (a_den k s : ℂ)
-  let numR : hG.TraceSpace D → ℝ → ℝ := fun s m =>
+  let numR : hG.View D → ℝ → ℝ := fun s m =>
     ∑' k : ℕ, (((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_num k s
-  let denR : hG.TraceSpace D → ℝ → ℝ := fun s m =>
+  let denR : hG.View D → ℝ → ℝ := fun s m =>
     ∑' k : ℕ, (((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_den k s
   have hnumC_real : ∀ s (m : ℝ), numC s (m : ℂ) = (numR s m : ℂ) := by
     intro s m; dsimp [numC, numR]; rw [Complex.ofReal_tsum]
@@ -2020,7 +1744,7 @@ private lemma exists_condKernel_entire_rep
     obtain ⟨R, hR⟩ := exists_nat_gt (|b - m| / 2 + 1)
     have hbm_le : |(b - m) / 2| ≤ (R : ℝ) := by
       rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]; linarith
-    have hnum_enorm_ne_top : ∀ E : Set (hG.TraceSpace D),
+    have hnum_enorm_ne_top : ∀ E : Set (hG.View D),
         ∑' k : ℕ, ∫⁻ s in E, ‖(((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_num k s‖ₑ ∂π_b ≠ ⊤ := by
       intro E
       have hle : ∑' k : ℕ, ∫⁻ s in E, ‖(((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_num k s‖ₑ ∂π_b ≤
@@ -2038,7 +1762,7 @@ private lemma exists_condKernel_entire_rep
       exact ne_top_of_le_ne_top
         ((summable_iff_tsum_ofReal_ne_top fun k => integral_nonneg fun _ => by positivity).mp
           (hterm_summ_num R)) hle
-    have hden_enorm_ne_top : ∀ E : Set (hG.TraceSpace D),
+    have hden_enorm_ne_top : ∀ E : Set (hG.View D),
         ∑' k : ℕ, ∫⁻ s in E, ‖(((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_den k s‖ₑ ∂π_b ≠ ⊤ := by
       intro E
       have hle : ∑' k : ℕ, ∫⁻ s in E, ‖(((b - m) / 2) ^ k / (k.factorial : ℝ)) * a_den k s‖ₑ ∂π_b ≤
@@ -2062,7 +1786,7 @@ private lemma exists_condKernel_entire_rep
     have hdenR_int : Integrable (fun s => denR s m) π_b :=
       integrable_tsum_of_lintegral (fun k => ((ha_den_int k).const_mul _).aestronglyMeasurable)
         (by simpa [Measure.restrict_univ] using hden_enorm_ne_top univ)
-    have hnumR_set : ∀ E : Set (hG.TraceSpace D), MeasurableSet E →
+    have hnumR_set : ∀ E : Set (hG.View D), MeasurableSet E →
         ∫ s in E, numR s m ∂π_b =
           ∫ p in π_J ⁻¹' E, F p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure := by
       intro E hE
@@ -2115,7 +1839,7 @@ private lemma exists_condKernel_entire_rep
       rw [h1, h2]
       refine tsum_congr fun k => ?_
       rw [integral_const_mul, integral_const_mul, ha_num_set k E hE]
-    have hdenR_set : ∀ E : Set (hG.TraceSpace D), MeasurableSet E →
+    have hdenR_set : ∀ E : Set (hG.View D), MeasurableSet E →
         ∫ s in E, denR s m ∂π_b =
           ∫ p in π_J ⁻¹' E, Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure := by
       intro E hE
@@ -2182,7 +1906,7 @@ private lemma exists_condKernel_entire_rep
     constructor
     · have hdenR_meas : Measurable (fun s => denR s m) :=
         Measurable.tsum fun k => measurable_const.mul (ha_den_sm k).measurable
-      let E₀ : Set (hG.TraceSpace D) := {s | denR s m ≤ 0}
+      let E₀ : Set (hG.View D) := {s | denR s m ≤ 0}
       have hE₀ : MeasurableSet E₀ := hdenR_meas measurableSet_Iic
       have hle0 : ∫ s in E₀, denR s m ∂π_b ≤ 0 :=
         setIntegral_nonpos hE₀ fun s hs => hs
@@ -2201,20 +1925,20 @@ private lemma exists_condKernel_entire_rep
         rw [← hJ_map, Measure.map_apply hπJ_meas hE₀, hnullJ]
       have hae_pos : ∀ᵐ s ∂π_b, 0 < denR s m := by
         rw [ae_iff]
-        have hset_eq : {s : hG.TraceSpace D | ¬ (0 < denR s m)} = E₀ := by
+        have hset_eq : {s : hG.View D | ¬ (0 < denR s m)} = E₀ := by
           ext s; simp [E₀]
         rw [hset_eq]
         exact hnullπ
       filter_upwards [hae_pos] with s hs
       rw [hdenC_real s m, Complex.ofReal_re]
       exact hs
-    · obtain ⟨MK, hMK⟩ := hG.condKernel_bounded D m F hF
-      have hK_meas : Measurable (fun s => hG.condKernel D m s F) :=
-        hG.condKernel_measurable D m F hF
-      have hint_lhs : Integrable (fun s => hG.condKernel D m s F * denR s m) π_b :=
+    · obtain ⟨MK, hMK⟩ := hG.predict_bounded D m F hF
+      have hK_meas : Measurable (fun s => hG.predict D m s F) :=
+        hG.predict_measurable D m F hF
+      have hint_lhs : Integrable (fun s => hG.predict D m s F * denR s m) π_b :=
         hdenR_int.bdd_mul hK_meas.aestronglyMeasurable (Eventually.of_forall fun s => by
           simpa [Real.norm_eq_abs] using hMK s)
-      have hae_real : (fun s => hG.condKernel D m s F * denR s m) =ᵐ[π_b] (fun s => numR s m) := by
+      have hae_real : (fun s => hG.predict D m s F * denR s m) =ᵐ[π_b] (fun s => numR s m) := by
         refine hint_lhs.ae_eq_of_forall_setIntegral_eq _ _ hnumR_int fun E hE _ => ?_
         have hpull := setIntegral_mul_eq_of_forall_setIntegral_eq hπJ_meas
           (hJ_map.symm ▸ hdenR_int) hexp_int
@@ -2223,49 +1947,48 @@ private lemma exists_condKernel_entire_rep
         simp only [hJ_map] at hpull
         rw [hpull, hnumR_set E hE]
         let G₁ : TemperedField → ℝ := fun ξ =>
-          E.indicator (fun s => hG.condKernel D m s F) (hG.traceMap D ξ)
+          E.indicator (fun s => hG.predict D m s F) (hG.observe D ξ)
         let G₂ : TemperedField → ℝ := fun ξ =>
-          E.indicator (fun _ => (1 : ℝ)) (hG.traceMap D ξ) * F ξ
-        have hG₁_meas : Measurable G₁ := (hK_meas.indicator hE).comp (hG.traceMap_measurable D)
+          E.indicator (fun _ => (1 : ℝ)) (hG.observe D ξ) * F ξ
+        have hG₁_meas : Measurable G₁ := (hK_meas.indicator hE).comp (hG.observe_measurable D)
         have hG₁_bdd : ∃ M, ∀ ξ, |G₁ ξ| ≤ M := ⟨max MK 0, fun ξ => by
-          dsimp [G₁]; by_cases h : hG.traceMap D ξ ∈ E
+          dsimp [G₁]; by_cases h : hG.observe D ξ ∈ E
           · simp [h, (hMK _).trans (le_max_left _ _)]
           · simp [h]⟩
         have hG₂_meas : Measurable G₂ :=
-          ((measurable_const.indicator hE).comp (hG.traceMap_measurable D)).mul hF_meas
+          ((measurable_const.indicator hE).comp (hG.observe_measurable D)).mul hF_meas
         have hG₂_bdd : ∃ M, ∀ ξ, |G₂ ξ| ≤ M := ⟨MF, fun ξ => by
-          dsimp [G₂]; by_cases h : hG.traceMap D ξ ∈ E
+          dsimp [G₂]; by_cases h : hG.observe D ξ ∈ E
           · simp [h, hMF ξ]
           · simp [h, hMF_nn]⟩
         have ht₁ := hJ_tilt m G₁ hG₁_meas hG₁_bdd
         have ht₂ := hJ_tilt m G₂ hG₂_meas hG₂_bdd
         have hG₁_lhs : ∫ ξ, G₁ ξ ∂(S.torusLaw L m).toMeasure =
-            ∫ ξ in hG.traceMap D ⁻¹' E, hG.condKernel D m (hG.traceMap D ξ) F
+            ∫ ξ in hG.observe D ⁻¹' E, hG.predict D m (hG.observe D ξ) F
               ∂(S.torusLaw L m).toMeasure := by
-          have : G₁ = (hG.traceMap D ⁻¹' E).indicator (fun ξ => hG.condKernel D m (hG.traceMap D ξ) F) := by
-            funext ξ; dsimp [G₁]; by_cases h : hG.traceMap D ξ ∈ E <;> simp [h]
-          rw [this, integral_indicator (hG.traceMap_measurable D hE)]
+          have : G₁ = (hG.observe D ⁻¹' E).indicator (fun ξ => hG.predict D m (hG.observe D ξ) F) := by
+            funext ξ; dsimp [G₁]; by_cases h : hG.observe D ξ ∈ E <;> simp [h]
+          rw [this, integral_indicator (hG.observe_measurable D hE)]
         have hG₂_lhs : ∫ ξ, G₂ ξ ∂(S.torusLaw L m).toMeasure =
-            ∫ ξ in hG.traceMap D ⁻¹' E, F ξ ∂(S.torusLaw L m).toMeasure := by
-          have : G₂ = (hG.traceMap D ⁻¹' E).indicator F := by
-            funext ξ; dsimp [G₂]; by_cases h : hG.traceMap D ξ ∈ E <;> simp [h]
-          rw [this, integral_indicator (hG.traceMap_measurable D hE)]
+            ∫ ξ in hG.observe D ⁻¹' E, F ξ ∂(S.torusLaw L m).toMeasure := by
+          have : G₂ = (hG.observe D ⁻¹' E).indicator F := by
+            funext ξ; dsimp [G₂]; by_cases h : hG.observe D ξ ∈ E <;> simp [h]
+          rw [this, integral_indicator (hG.observe_measurable D hE)]
         have hG₁_rhs : ∫ p : TemperedField × ℝ, G₁ p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure =
-            ∫ p in π_J ⁻¹' E, hG.condKernel D m (π_J p) F * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure := by
+            ∫ p in π_J ⁻¹' E, hG.predict D m (π_J p) F * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure := by
           have : (fun p : TemperedField × ℝ => G₁ p.1 * Real.exp ((b - m) * p.2 / 2)) =
-              (π_J ⁻¹' E).indicator (fun p => hG.condKernel D m (π_J p) F * Real.exp ((b - m) * p.2 / 2)) := by
-            funext p; dsimp [G₁, π_J]; by_cases h : hG.traceMap D p.1 ∈ E <;> simp [h]
+              (π_J ⁻¹' E).indicator (fun p => hG.predict D m (π_J p) F * Real.exp ((b - m) * p.2 / 2)) := by
+            funext p; dsimp [G₁, π_J]; by_cases h : hG.observe D p.1 ∈ E <;> simp [h]
           rw [this, integral_indicator (hπJ_meas hE)]
         have hG₂_rhs : ∫ p : TemperedField × ℝ, G₂ p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure =
             ∫ p in π_J ⁻¹' E, F p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure := by
           have : (fun p : TemperedField × ℝ => G₂ p.1 * Real.exp ((b - m) * p.2 / 2)) =
               (π_J ⁻¹' E).indicator (fun p => F p.1 * Real.exp ((b - m) * p.2 / 2)) := by
-            funext p; dsimp [G₂, π_J]; by_cases h : hG.traceMap D p.1 ∈ E <;> simp [h]
+            funext p; dsimp [G₂, π_J]; by_cases h : hG.observe D p.1 ∈ E <;> simp [h]
           rw [this, integral_indicator (hπJ_meas hE)]
-        have hcond := hG.torus_cond_eq D T' m F hF (hG.traceMap D ⁻¹' E)
-          (hG.exteriorEvent_of_trace D E hE)
+        have hcond := hG.torus_predict D T' m F hF E hE
         have hdiv_eq :
-            (∫ p in π_J ⁻¹' E, hG.condKernel D m (π_J p) F * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure) /
+            (∫ p in π_J ⁻¹' E, hG.predict D m (π_J p) F * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure) /
               (∫ p : TemperedField × ℝ, Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure) =
             (∫ p in π_J ⁻¹' E, F p.1 * Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure) /
               (∫ p : TemperedField × ℝ, Real.exp ((b - m) * p.2 / 2) ∂J.toMeasure) := by
@@ -2274,15 +1997,6 @@ private lemma exists_condKernel_entire_rep
       filter_upwards [hae_real] with s hs
       rw [hdenC_real s m, hnumC_real s m]
       exact_mod_cast hs
-
-/-- Helper: transport `Measurable` across `Eq.rec` on `Domain`. -/
-private lemma measurable_eqRec_trace
-    {S : Phi4Setup} (hG : Goel287Inputs S)
-    {D₁ D₂ : hG.Domain} (hD : D₁ = D₂) :
-    @Measurable (hG.TraceSpace D₁) (hG.TraceSpace D₂) (hG.traceMeas D₁) (hG.traceMeas D₂)
-      (fun s => Eq.rec (motive := fun D _ => hG.TraceSpace D) s hD) := by
-  subst hD
-  exact measurable_id
 
 /-- Product of two `FieldPoly`s as a single `FieldPoly`. -/
 private def fieldPolyMul (P Q : FieldPoly) : FieldPoly where
@@ -2371,6 +2085,18 @@ private lemma motionTest_hasCompactSupport (T : EuclideanMotion) {f : RealTest}
   simp only [Function.mem_support, ne_eq] at hx
   exact ⟨T.symm.apply x, subset_tsupport _ hx, euclideanMotion_symm_apply T x⟩
 
+/-- Reflection products are integrable whenever all compact polynomial observables are. -/
+theorem finite_reflection {μ : FieldLaw}
+    (hi : ∀ P : FieldPoly, (∀ k j, HasCompactSupport (P.tests k j : E3 → ℝ)) →
+      Integrable P.eval μ.toMeasure) : FiniteReflection μ := by
+  intro x₀ v _ P hP
+  let T := planeReflection x₀ v
+  have h1 : ∀ k j, HasCompactSupport (P.tests k j : E3 → ℝ) := fun k j => (hP k j).1
+  have h2 : ∀ k j, HasCompactSupport ((P.transform T).tests k j : E3 → ℝ) :=
+    fun k j => motionTest_hasCompactSupport T (h1 k j)
+  exact (hi _ (fieldPolyMul_compact P _ h1 h2)).congr
+    (Eventually.of_forall fun ξ => fieldPolyMul_eval P (P.transform T) ξ)
+
 private lemma motionTest_tsupport_subset (T : EuclideanMotion) {f : RealTest} {U : Set E3}
     (hf : tsupport (f : E3 → ℝ) ⊆ U) :
     tsupport (motionTest T f : E3 → ℝ) ⊆ T.apply '' U := by
@@ -2393,16 +2119,18 @@ theorem lemma_2_proved
     (hG : Goel287Inputs S)
     (hPW : PeroniWeberInputs S hG)
     (hStd : StandardAnalysisInputs) :
-    Lemma2Conclusion S := by
+    Lemma2Conclusion S.criticalLaw := by
   -- Part 1: Euclidean invariance of S.criticalLaw
   have hEucl_crit : IsEuclideanInvariant S.criticalLaw := by
     let b : ℝ := hPW.m_PW + 1
     have hb_PW : hPW.m_PW < b := by dsimp [b]; linarith
     have hb_high : hG.b_high ≤ b := le_trans hPW.hm_PW hb_PW.le
-    have hinf_eucl : ∀ m : ℝ, hPW.m_PW < m → IsEuclideanInvariant (hPW.infVolLaw m) := by
-      intro m hm
-      rw [← hPW.pw_eq_infVol m hm]
-      exact hPW.pw_euclidean_invariant m hm
+    have hb_upper : b < hPW.m_PW + 3 := by unfold b; linarith
+    have hinf_eucl : ∀ m : ℝ, hPW.m_PW < m → m < hPW.m_PW + 3 →
+        IsEuclideanInvariant (hPW.infVolLaw m) := by
+      intro m hm hupper
+      rw [← eq_of_sameLocalLaw hStd (hPW.pw_compact m hm hupper)]
+      exact hPW.pw_euclidean_invariant m hm hupper
     -- Cross-mass equivalence on every dyadic torus k ≥ k_min, proved via torus_joint_limit_and_tilt
     have htorus_equiv_mass : ∀ (k : ℕ), hG.k_min ≤ k → ∀ (m₁ m₂ : ℝ),
         ∀ E : Set TemperedField, MeasurableSet E →
@@ -2412,327 +2140,231 @@ theorem lemma_2_proved
       have h1 := torusLaw_ae_iff_of_tilt (μ_m := (S.torusLaw k m₁).toMeasure) hJ_fst hJ_exp (hJ_tilt m₁) hE
       have h2 := torusLaw_ae_iff_of_tilt (μ_m := (S.torusLaw k m₂).toMeasure) hJ_fst hJ_exp (hJ_tilt m₂) hE
       exact h1.trans h2.symm
-    -- Collar-smear convergence under infVolLaw m (m > m_PW) from [G, Lemma 3.3] + tilt + [G, (5.1)]
-    have hcollar_infVol : ∀ (m : ℝ), hPW.m_PW < m → ∀ (D : hG.Domain),
-        ∀ᵐ ω ∂(hPW.infVolLaw m).toMeasure,
-          Tendsto (fun n => hG.collarApprox D n ω) atTop (@nhds _ (hG.traceTop D) (hG.traceMap D ω)) := by
-      intro m hm D
-      let U := hG.domChart D
-      let kU := hG.chartEnclosing U
-      let N : Set TemperedField :=
-        {ω | ¬ Tendsto (fun n => hG.collarApprox D n ω) atTop (@nhds _ (hG.traceTop D) (hG.traceMap D ω))}
-      have hN_chart : hG.IsChartEvent U N := hG.collarConvEvent_isChart D
-      have hN_meas : MeasurableSet N := hG.chartEvent_measurable U N hN_chart
-      have h0_bhigh : (S.torusLaw kU hG.b_high).toMeasure N = 0 :=
-        ae_iff.mp (hG.collarApprox_tendsto_ae D kU le_rfl)
-      have h0_m : (S.torusLaw kU m).toMeasure N = 0 :=
-        (htorus_equiv_mass kU (hG.hchartEnclosing U) hG.b_high m N hN_meas).mp h0_bhigh
-      have h0_inf : (hPW.infVolLaw m).toMeasure N = 0 :=
-        (hPW.infVolLaw_chart_equiv_torus m hm U kU le_rfl N hN_chart).mpr h0_m
-      exact ae_iff.mpr h0_inf
-    -- Proved A4: trace transport compatibility a.e. under infVolLaw m (m > m_PW)
-    have hinfVol_traceTransport : ∀ (m : ℝ), hPW.m_PW < m → ∀ (D : hG.Domain) (T : EuclideanMotion),
-        ∀ᵐ ω ∂(hPW.infVolLaw m).toMeasure,
-          hG.traceMap (hG.domTransport T D) (motionFieldMap T ω) =
-            hG.traceTransport D T (hG.traceMap D ω) := by
-      intro m hm D T
-      have hmp : MeasurePreserving (motionFieldMap T) (hPW.infVolLaw m).toMeasure
-          (hPW.infVolLaw m).toMeasure :=
-        ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl m hm T)⟩
-      have h1 := hcollar_infVol m hm D
-      have h2 := hmp.quasiMeasurePreserving.ae (hcollar_infVol m hm (hG.domTransport T D))
-      filter_upwards [h1, h2] with ω hω₁ hω₂
-      letI : TopologicalSpace (hG.TraceSpace D) := hG.traceTop D
-      letI : TopologicalSpace (hG.TraceSpace (hG.domTransport T D)) := hG.traceTop (hG.domTransport T D)
-      letI : T2Space (hG.TraceSpace (hG.domTransport T D)) := hG.traceT2 (hG.domTransport T D)
-      have h3 : Tendsto (fun n => hG.traceTransport D T (hG.collarApprox D n ω)) atTop
-          (𝓝 (hG.traceTransport D T (hG.traceMap D ω))) :=
-        ((hG.traceTransport_continuous D T).continuousAt.tendsto).comp hω₁
-      have hEq : (fun n => hG.collarApprox (hG.domTransport T D) n (motionFieldMap T ω)) =
-          fun n => hG.traceTransport D T (hG.collarApprox D n ω) :=
-        funext fun n => hG.collarApprox_transport D T n ω
-      rw [hEq] at hω₂
-      exact tendsto_nhds_unique hω₂ h3
-    -- Proved A3: trace transport compatibility a.e. under S.criticalLaw
-    have hcrit_traceTransport : ∀ (D : hG.Domain) (T : EuclideanMotion),
-        ∀ᵐ ω ∂S.criticalLaw.toMeasure,
-          hG.traceMap (hG.domTransport T D) (motionFieldMap T ω) =
-            hG.traceTransport D T (hG.traceMap D ω) := by
-      intro D T
-      let U₁ := hG.domChart D
-      let N₁ : Set TemperedField :=
-        {ω | ¬ Tendsto (fun n => hG.collarApprox D n ω) atTop (@nhds _ (hG.traceTop D) (hG.traceMap D ω))}
-      have hN₁_chart : hG.IsChartEvent U₁ N₁ := hG.collarConvEvent_isChart D
-      have hN₁_meas : MeasurableSet N₁ := hG.chartEvent_measurable U₁ N₁ hN₁_chart
-      have hN₁_crit : S.criticalLaw.toMeasure N₁ = 0 := by
-        refine hG.critical_locallyNormal U₁ N₁ hN₁_chart ?_
-        exact (htorus_equiv_mass (hG.chartEnclosing U₁) (hG.hchartEnclosing U₁) hG.b_high S.mu_c N₁ hN₁_meas).mp
-          (ae_iff.mp (hG.collarApprox_tendsto_ae D (hG.chartEnclosing U₁) le_rfl))
-      let D' := hG.domTransport T D
-      let U₂ := hG.chartTransport T.symm (hG.domChart D')
-      let N_D' : Set TemperedField :=
-        {ξ | ¬ Tendsto (fun n => hG.collarApprox D' n ξ) atTop (@nhds _ (hG.traceTop D') (hG.traceMap D' ξ))}
-      let N₂ : Set TemperedField := motionFieldMap T ⁻¹' N_D'
-      have hN₂_chart : hG.IsChartEvent U₂ N₂ := by
-        simpa [U₂, N₂, euclideanMotion_symm_symm] using
-          hG.chartEvent_transport (hG.domChart D') T.symm N_D' (hG.collarConvEvent_isChart D')
-      have hN₂_meas : MeasurableSet N₂ := hG.chartEvent_measurable U₂ N₂ hN₂_chart
-      have hN₂_inf : (hPW.infVolLaw b).toMeasure N₂ = 0 := by
-        have hmp : MeasurePreserving (motionFieldMap T) (hPW.infVolLaw b).toMeasure
-            (hPW.infVolLaw b).toMeasure :=
-          ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl b hb_PW T)⟩
-        have h0 : (hPW.infVolLaw b).toMeasure N_D' = 0 := ae_iff.mp (hcollar_infVol b hb_PW D')
-        have hN_D'_meas : MeasurableSet N_D' :=
-          hG.chartEvent_measurable (hG.domChart D') N_D' (hG.collarConvEvent_isChart D')
-        rw [← hmp.map_eq, Measure.map_apply hmp.measurable hN_D'_meas] at h0
-        exact h0
-      have hN₂_crit : S.criticalLaw.toMeasure N₂ = 0 := by
-        refine hG.critical_locallyNormal U₂ N₂ hN₂_chart ?_
-        have h0_b := (hPW.infVolLaw_chart_equiv_torus b hb_PW U₂ (hG.chartEnclosing U₂) le_rfl N₂ hN₂_chart).mp hN₂_inf
-        exact (htorus_equiv_mass (hG.chartEnclosing U₂) (hG.hchartEnclosing U₂) b S.mu_c N₂ hN₂_meas).mp h0_b
-      filter_upwards [ae_iff.mpr hN₁_crit, ae_iff.mpr hN₂_crit] with ω hω₁ hω₂
-      letI : TopologicalSpace (hG.TraceSpace D) := hG.traceTop D
-      letI : TopologicalSpace (hG.TraceSpace D') := hG.traceTop D'
-      letI : T2Space (hG.TraceSpace D') := hG.traceT2 D'
-      have h3 : Tendsto (fun n => hG.traceTransport D T (hG.collarApprox D n ω)) atTop
-          (𝓝 (hG.traceTransport D T (hG.traceMap D ω))) :=
-        ((hG.traceTransport_continuous D T).continuousAt.tendsto).comp hω₁
-      have hEq : (fun n => hG.collarApprox D' n (motionFieldMap T ω)) =
-          fun n => hG.traceTransport D T (hG.collarApprox D n ω) :=
-        funext fun n => hG.collarApprox_transport D T n ω
-      change Tendsto (fun n => hG.collarApprox D' n (motionFieldMap T ω)) atTop
-        (𝓝 (hG.traceMap D' (motionFieldMap T ω))) at hω₂
-      rw [hEq] at hω₂
-      exact tendsto_nhds_unique hω₂ h3
-    -- Transport of a.e. trace properties on TraceSpace (TD) to TraceSpace D under torusLaw b
-    have htorus_trace_transport : ∀ (T : EuclideanMotion) (D : hG.Domain)
-        (P : hG.TraceSpace (hG.domTransport T D) → Prop),
-        letI : MeasurableSpace (hG.TraceSpace (hG.domTransport T D)) :=
-          hG.traceMeas (hG.domTransport T D)
+    -- Compare collar observations using the invariant high-mass law. No common
+    -- exceptional set for different masses or motions is needed.
+    have htorus_view_transport : ∀ (T : EuclideanMotion) (D : hG.Domain)
+        (P : hG.View (hG.domTransport T D) → Prop),
+        letI : MeasurableSpace (hG.View (hG.domTransport T D)) :=
+          hG.viewMeas (hG.domTransport T D)
         (∀ᵐ s' ∂((S.torusLaw (hG.domEnclosing D T) b).toMeasure.map
-          (hG.traceMap (hG.domTransport T D))), P s') →
+          (hG.observe (hG.domTransport T D))), P s') →
         ∀ᵐ ξ ∂(S.torusLaw (hG.domEnclosing D T) b).toMeasure,
-          P (hG.traceTransport D T (hG.traceMap D ξ)) := by
+          P (hG.carry D T (hG.observe D ξ)) := by
       intro T D P hP
       let D' := hG.domTransport T D
       let L := hG.domEnclosing D T
-      letI : MeasurableSpace (hG.TraceSpace D) := hG.traceMeas D
-      letI : MeasurableSpace (hG.TraceSpace D') := hG.traceMeas D'
+      letI : MeasurableSpace (hG.View D) := hG.viewMeas D
+      letI : MeasurableSpace (hG.View D') := hG.viewMeas D'
       obtain ⟨N, hN_sub, hN_meas, hN_zero⟩ := exists_measurable_superset_of_null (ae_iff.mp hP)
-      rw [Measure.map_apply (hG.traceMap_measurable D') hN_meas] at hN_zero
+      rw [Measure.map_apply (hG.observe_measurable D') hN_meas] at hN_zero
       have hL_ge_D' : hG.chartEnclosing (hG.domChart D') ≤ L := by
         simpa [L, D', hG.domEnclosing_symm D T] using hG.hdomChart_le D' T.symm
-      have hN_inf : (hPW.infVolLaw b).toMeasure (hG.traceMap D' ⁻¹' N) = 0 :=
+      have hN_inf : (hPW.infVolLaw b).toMeasure (hG.observe D' ⁻¹' N) = 0 :=
         (hPW.infVolLaw_chart_equiv_torus b hb_PW (hG.domChart D') L hL_ge_D'
-          (hG.traceMap D' ⁻¹' N) (hG.domChart_traceEvent D' N hN_meas)).mpr hN_zero
+          (hG.observe D' ⁻¹' N) (hG.observe_event D' N hN_meas)).mpr hN_zero
       have hmp : MeasurePreserving (motionFieldMap T) (hPW.infVolLaw b).toMeasure
           (hPW.infVolLaw b).toMeasure :=
-        ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl b hb_PW T)⟩
-      have hN_inf_ae : ∀ᵐ ξ ∂(hPW.infVolLaw b).toMeasure, hG.traceMap D' ξ ∉ N :=
+        ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl b hb_PW hb_upper T)⟩
+      have hN_inf_ae : ∀ᵐ ξ ∂(hPW.infVolLaw b).toMeasure, hG.observe D' ξ ∉ N :=
         ae_iff.mpr (by simpa [Set.preimage] using hN_inf)
       have h1_inf : ∀ᵐ ξ ∂(hPW.infVolLaw b).toMeasure,
-          hG.traceMap D' (motionFieldMap T ξ) ∉ N :=
+          hG.observe D' (motionFieldMap T ξ) ∉ N :=
         hmp.quasiMeasurePreserving.ae hN_inf_ae
       have h2_inf_ae : ∀ᵐ ξ ∂(hPW.infVolLaw b).toMeasure,
-          hG.traceTransport D T (hG.traceMap D ξ) ∉ N := by
-        filter_upwards [h1_inf, hinfVol_traceTransport b hb_PW D T] with ξ hξ hcomp
-        rwa [hcomp] at hξ
-      have h2_inf : (hPW.infVolLaw b).toMeasure (hG.traceMap D ⁻¹' (hG.traceTransport D T ⁻¹' N)) = 0 := by
+          hG.carry D T (hG.observe D ξ) ∉ N := h1_inf
+      have h2_inf : (hPW.infVolLaw b).toMeasure (hG.observe D ⁻¹' (hG.carry D T ⁻¹' N)) = 0 := by
         simpa [Set.preimage] using ae_iff.mp h2_inf_ae
-      have h2_torus : (S.torusLaw L b).toMeasure (hG.traceMap D ⁻¹' (hG.traceTransport D T ⁻¹' N)) = 0 :=
+      have h2_torus : (S.torusLaw L b).toMeasure (hG.observe D ⁻¹' (hG.carry D T ⁻¹' N)) = 0 :=
         (hPW.infVolLaw_chart_equiv_torus b hb_PW (hG.domChart D) L (hG.hdomChart_le D T)
-          (hG.traceMap D ⁻¹' (hG.traceTransport D T ⁻¹' N))
-          (hG.domChart_traceEvent D (hG.traceTransport D T ⁻¹' N)
-            (hG.traceTransport_measurable D T hN_meas))).mp h2_inf
+          (hG.observe D ⁻¹' (hG.carry D T ⁻¹' N))
+          (hG.observe_event D (hG.carry D T ⁻¹' N)
+            (hG.carry_measurable D T hN_meas))).mp h2_inf
       have h2_torus_ae : ∀ᵐ ξ ∂(S.torusLaw L b).toMeasure,
-          hG.traceTransport D T (hG.traceMap D ξ) ∉ N :=
+          hG.carry D T (hG.observe D ξ) ∉ N :=
         ae_iff.mpr (by simpa [Set.preimage] using h2_torus)
       filter_upwards [h2_torus_ae] with ξ hξ
       by_contra hnotP
       exact hξ (hN_sub hnotP)
-    have hker_cov_inf : ∀ (T : EuclideanMotion) (D : hG.Domain) (m : ℝ), hPW.m_PW < m →
+    have hker_cov_inf : ∀ (T : EuclideanMotion) (D : hG.Domain) (m : ℝ), hPW.m_PW < m → m < hPW.m_PW + 3 →
         ∀ (F : TemperedField → ℝ), hG.IsInteriorTest D F →
         ∀ᵐ ξ ∂(hPW.infVolLaw m).toMeasure,
-          hG.condKernel D m (hG.traceMap D ξ) F =
-          hG.condKernel (hG.domTransport T D) m (hG.traceTransport D T (hG.traceMap D ξ))
+          hG.predict D m (hG.observe D ξ) F =
+          hG.predict (hG.domTransport T D) m (hG.carry D T (hG.observe D ξ))
             (fun ω => F (motionFieldMap T.symm ω)) := by
-      intro T D m hm F hF
-      letI : MeasurableSpace (hG.TraceSpace D) := hG.traceMeas D
+      intro T D m hm hupper F hF
+      letI : MeasurableSpace (hG.View D) := hG.viewMeas D
       let μ := (hPW.infVolLaw m).toMeasure
-      let π := μ.map (hG.traceMap D)
+      let π := μ.map (hG.observe D)
       haveI : IsProbabilityMeasure π :=
-        ⟨by rw [Measure.map_apply (hG.traceMap_measurable D) MeasurableSet.univ, preimage_univ,
+        ⟨by rw [Measure.map_apply (hG.observe_measurable D) MeasurableSet.univ, preimage_univ,
           measure_univ]⟩
       let F' : TemperedField → ℝ := fun ω => F (motionFieldMap T.symm ω)
       have hF' : hG.IsInteriorTest (hG.domTransport T D) F' := hG.interiorTest_transport D T F hF
-      let f₁ : hG.TraceSpace D → ℝ := fun s => hG.condKernel D m s F
-      let f₂ : hG.TraceSpace D → ℝ := fun s =>
-        hG.condKernel (hG.domTransport T D) m (hG.traceTransport D T s) F'
-      have hf₁_meas : Measurable f₁ := hG.condKernel_measurable D m F hF
+      let f₁ : hG.View D → ℝ := fun s => hG.predict D m s F
+      let f₂ : hG.View D → ℝ := fun s =>
+        hG.predict (hG.domTransport T D) m (hG.carry D T s) F'
+      have hf₁_meas : Measurable f₁ := hG.predict_measurable D m F hF
       have hf₂_meas : Measurable f₂ :=
-        (hG.condKernel_measurable (hG.domTransport T D) m F' hF').comp
-          (hG.traceTransport_measurable D T)
-      obtain ⟨M₁, hM₁⟩ := hG.condKernel_bounded D m F hF
-      obtain ⟨M₂, hM₂⟩ := hG.condKernel_bounded (hG.domTransport T D) m F' hF'
+        (hG.predict_measurable (hG.domTransport T D) m F' hF').comp
+          (hG.carry_measurable D T)
+      obtain ⟨M₁, hM₁⟩ := hG.predict_bounded D m F hF
+      obtain ⟨M₂, hM₂⟩ := hG.predict_bounded (hG.domTransport T D) m F' hF'
       have hf₁_int : Integrable f₁ π :=
         Integrable.of_bound hf₁_meas.aestronglyMeasurable M₁ (Eventually.of_forall fun s => by
           simpa [Real.norm_eq_abs] using hM₁ s)
       have hf₂_int : Integrable f₂ π :=
         Integrable.of_bound hf₂_meas.aestronglyMeasurable M₂ (Eventually.of_forall fun s => by
-          simpa [Real.norm_eq_abs] using hM₂ (hG.traceTransport D T s))
+          simpa [Real.norm_eq_abs] using hM₂ (hG.carry D T s))
       have hae_π : f₁ =ᵐ[π] f₂ := by
         refine hf₁_int.ae_eq_of_forall_setIntegral_eq _ _ hf₂_int fun E hE _ => ?_
-        rw [setIntegral_map hE hf₁_meas.aestronglyMeasurable (hG.traceMap_measurable D).aemeasurable,
-          setIntegral_map hE hf₂_meas.aestronglyMeasurable (hG.traceMap_measurable D).aemeasurable]
+        rw [setIntegral_map hE hf₁_meas.aestronglyMeasurable (hG.observe_measurable D).aemeasurable,
+          setIntegral_map hE hf₂_meas.aestronglyMeasurable (hG.observe_measurable D).aemeasurable]
         dsimp [f₁, f₂]
-        rw [← hPW.infVolLaw_cond_eq m hm D F hF (hG.traceMap D ⁻¹' E) (hG.exteriorEvent_of_trace D E hE)]
-        let invTr : hG.TraceSpace (hG.domTransport T D) → hG.TraceSpace D := fun s' =>
-          Eq.rec (motive := fun D' _ => hG.TraceSpace D')
-            (hG.traceTransport (hG.domTransport T D) T.symm s') (hG.domTransport_symm D T)
-        have hinvTr_meas : @Measurable (hG.TraceSpace (hG.domTransport T D)) (hG.TraceSpace D)
-            (hG.traceMeas (hG.domTransport T D)) (hG.traceMeas D) invTr :=
-          (measurable_eqRec_trace hG (hG.domTransport_symm D T)).comp
-            (hG.traceTransport_measurable (hG.domTransport T D) T.symm)
-        let E' : Set (hG.TraceSpace (hG.domTransport T D)) := invTr ⁻¹' E
-        have hE' : @MeasurableSet (hG.TraceSpace (hG.domTransport T D))
-            (hG.traceMeas (hG.domTransport T D)) E' := hinvTr_meas hE
+        rw [← hPW.infVol_predict m hm D F hF (hG.observe D ⁻¹' E) (hG.observe_exterior D E hE)]
+        -- Move the exterior event directly, without inverting a boundary reader.
+        let E' : Set TemperedField := motionFieldMap T.symm ⁻¹' (hG.observe D ⁻¹' E)
+        have hext' : hG.IsExteriorEvent (hG.domTransport T D) E' :=
+          hG.exteriorEvent_transport D T _ (hG.observe_exterior D E hE)
+        have hE' : MeasurableSet E' := hG.exteriorEvent_measurable _ _ hext'
         have hT_meas : Measurable (motionFieldMap T) := (motionFieldMap T).continuous.measurable
-        have hμ_map : μ.map (motionFieldMap T) = μ := congr_arg Subtype.val (hinf_eucl m hm T)
-        have hset_ae : (hG.traceMap D ⁻¹' E : Set TemperedField) =ᵐ[μ]
-            ((motionFieldMap T) ⁻¹' (hG.traceMap (hG.domTransport T D) ⁻¹' E')) := by
-          filter_upwards [hinfVol_traceTransport m hm D T] with ξ hξ
-          simp only [Set.mem_preimage, E', invTr, hξ, hG.traceTransport_symm D T]
-        have hF_lhs : ∫ ξ in hG.traceMap D ⁻¹' E, F ξ ∂μ =
-            ∫ ω in hG.traceMap (hG.domTransport T D) ⁻¹' E', F' ω ∂μ := by
+        have hμ_map : μ.map (motionFieldMap T) = μ := congr_arg Subtype.val (hinf_eucl m hm hupper T)
+        have hset_ae : (hG.observe D ⁻¹' E : Set TemperedField) =ᵐ[μ]
+            (motionFieldMap T ⁻¹' E') := by
+          filter_upwards with ξ
+          simp only [Set.mem_preimage, E', motionFieldMap_comp_symm]
+        have hF_lhs : ∫ ξ in hG.observe D ⁻¹' E, F ξ ∂μ =
+            ∫ ω in E', F' ω ∂μ := by
           rw [setIntegral_congr_set hset_ae]
           have hF_eq : (fun ξ => F ξ) = fun ξ => F' (motionFieldMap T ξ) := by
             funext ξ; dsimp [F']; rw [motionFieldMap_comp_symm]
-          rw [hF_eq, ← setIntegral_map (hG.traceMap_measurable (hG.domTransport T D) hE')
+          rw [hF_eq, ← setIntegral_map hE'
             (hG.interiorTest_measurable (hG.domTransport T D) F' hF').aestronglyMeasurable
             hT_meas.aemeasurable, hμ_map]
-        rw [hF_lhs, hPW.infVolLaw_cond_eq m hm (hG.domTransport T D) F' hF'
-          (hG.traceMap (hG.domTransport T D) ⁻¹' E')
-          (hG.exteriorEvent_of_trace (hG.domTransport T D) E' hE')]
+        rw [hF_lhs, hPW.infVol_predict m hm (hG.domTransport T D) F' hF'
+          E' hext']
         have hkm : Measurable (fun ω =>
-            hG.condKernel (hG.domTransport T D) m (hG.traceMap (hG.domTransport T D) ω) F') :=
-          (hG.condKernel_measurable (hG.domTransport T D) m F' hF').comp
-            (hG.traceMap_measurable (hG.domTransport T D))
-        have hstep : ∫ ω in hG.traceMap (hG.domTransport T D) ⁻¹' E',
-            hG.condKernel (hG.domTransport T D) m (hG.traceMap (hG.domTransport T D) ω) F' ∂μ =
-            ∫ ξ in (motionFieldMap T) ⁻¹' (hG.traceMap (hG.domTransport T D) ⁻¹' E'),
-              hG.condKernel (hG.domTransport T D) m
-                (hG.traceMap (hG.domTransport T D) (motionFieldMap T ξ)) F' ∂μ := by
+            hG.predict (hG.domTransport T D) m (hG.observe (hG.domTransport T D) ω) F') :=
+          (hG.predict_measurable (hG.domTransport T D) m F' hF').comp
+            (hG.observe_measurable (hG.domTransport T D))
+        have hstep : ∫ ω in E',
+            hG.predict (hG.domTransport T D) m (hG.observe (hG.domTransport T D) ω) F' ∂μ =
+            ∫ ξ in (motionFieldMap T) ⁻¹' E',
+              hG.predict (hG.domTransport T D) m
+                (hG.observe (hG.domTransport T D) (motionFieldMap T ξ)) F' ∂μ := by
           conv_lhs => rw [← hμ_map]
-          exact setIntegral_map (hG.traceMap_measurable (hG.domTransport T D) hE')
+          exact setIntegral_map hE'
             hkm.aestronglyMeasurable hT_meas.aemeasurable
         rw [hstep, ← setIntegral_congr_set hset_ae]
-        refine setIntegral_congr_ae (hG.traceMap_measurable D hE) ?_
-        filter_upwards [hinfVol_traceTransport m hm D T] with ξ hξ _
-        rw [hξ]
-      have hmp_π : MeasurePreserving (hG.traceMap D) μ π := ⟨hG.traceMap_measurable D, rfl⟩
+        refine setIntegral_congr_ae (hG.observe_measurable D hE) ?_
+        exact Eventually.of_forall fun _ _ => rfl
+      have hmp_π : MeasurePreserving (hG.observe D) μ π := ⟨hG.observe_measurable D, rfl⟩
       exact hmp_π.quasiMeasurePreserving.ae hae_π
     have hker_cov_crit : ∀ (T : EuclideanMotion) (D : hG.Domain)
         (F : TemperedField → ℝ), hG.IsInteriorTest D F →
         ∀ᵐ ξ ∂S.criticalLaw.toMeasure,
-          hG.condKernel D S.mu_c (hG.traceMap D ξ) F =
-          hG.condKernel (hG.domTransport T D) S.mu_c (hG.traceTransport D T (hG.traceMap D ξ))
+          hG.predict D S.mu_c (hG.observe D ξ) F =
+          hG.predict (hG.domTransport T D) S.mu_c (hG.carry D T (hG.observe D ξ))
             (fun ω => F (motionFieldMap T.symm ω)) := by
       intro T D F hF
       let L := hG.domEnclosing D T
       let μ_b := (S.torusLaw L b).toMeasure
       let D' := hG.domTransport T D
-      letI : MeasurableSpace (hG.TraceSpace D) := hG.traceMeas D
-      letI : MeasurableSpace (hG.TraceSpace D') := hG.traceMeas D'
+      letI : MeasurableSpace (hG.View D) := hG.viewMeas D
+      letI : MeasurableSpace (hG.View D') := hG.viewMeas D'
       let F' : TemperedField → ℝ := fun ω => F (motionFieldMap T.symm ω)
       have hF' : hG.IsInteriorTest D' F' := hG.interiorTest_transport D T F hF
       obtain ⟨numC, denC, han, hrep_m, hac_m⟩ :=
         exists_condKernel_entire_rep S hG hStd b hb_high D T F hF
       obtain ⟨numC', denC', han', hrep_m', _⟩ :=
         exists_condKernel_entire_rep S hG hStd b hb_high D' T.symm F' hF'
-      have hmp_D : MeasurePreserving (hG.traceMap D) μ_b (μ_b.map (hG.traceMap D)) :=
-        ⟨hG.traceMap_measurable D, rfl⟩
+      have hmp_D : MeasurePreserving (hG.observe D) μ_b (μ_b.map (hG.observe D)) :=
+        ⟨hG.observe_measurable D, rfl⟩
       have han_μ : ∀ᵐ ξ ∂μ_b,
-          AnalyticOnNhd ℂ (numC (hG.traceMap D ξ)) univ ∧
-          AnalyticOnNhd ℂ (denC (hG.traceMap D ξ)) univ :=
+          AnalyticOnNhd ℂ (numC (hG.observe D ξ)) univ ∧
+          AnalyticOnNhd ℂ (denC (hG.observe D ξ)) univ :=
         hmp_D.quasiMeasurePreserving.ae han
       have han'_μ : ∀ᵐ ξ ∂μ_b,
-          AnalyticOnNhd ℂ (numC' (hG.traceTransport D T (hG.traceMap D ξ))) univ ∧
-          AnalyticOnNhd ℂ (denC' (hG.traceTransport D T (hG.traceMap D ξ))) univ := by
-        apply htorus_trace_transport T D (fun s' =>
+          AnalyticOnNhd ℂ (numC' (hG.carry D T (hG.observe D ξ))) univ ∧
+          AnalyticOnNhd ℂ (denC' (hG.carry D T (hG.observe D ξ))) univ := by
+        apply htorus_view_transport T D (fun s' =>
           AnalyticOnNhd ℂ (numC' s') univ ∧ AnalyticOnNhd ℂ (denC' s') univ)
         rwa [hG.domEnclosing_symm D T] at han'
       have hden_muc : ∀ᵐ ξ ∂μ_b,
-          0 < (denC (hG.traceMap D ξ) (S.mu_c : ℂ)).re ∧
-          (hG.condKernel D S.mu_c (hG.traceMap D ξ) F : ℂ) *
-              denC (hG.traceMap D ξ) (S.mu_c : ℂ) =
-            numC (hG.traceMap D ξ) (S.mu_c : ℂ) :=
+          0 < (denC (hG.observe D ξ) (S.mu_c : ℂ)).re ∧
+          (hG.predict D S.mu_c (hG.observe D ξ) F : ℂ) *
+              denC (hG.observe D ξ) (S.mu_c : ℂ) =
+            numC (hG.observe D ξ) (S.mu_c : ℂ) :=
         (hmp_D.quasiMeasurePreserving.ae (hrep_m S.mu_c).1).and
           (hmp_D.quasiMeasurePreserving.ae (hrep_m S.mu_c).2)
       have hden'_muc : ∀ᵐ ξ ∂μ_b,
-          0 < (denC' (hG.traceTransport D T (hG.traceMap D ξ)) (S.mu_c : ℂ)).re ∧
-          (hG.condKernel D' S.mu_c (hG.traceTransport D T (hG.traceMap D ξ)) F' : ℂ) *
-              denC' (hG.traceTransport D T (hG.traceMap D ξ)) (S.mu_c : ℂ) =
-            numC' (hG.traceTransport D T (hG.traceMap D ξ)) (S.mu_c : ℂ) := by
-        apply htorus_trace_transport T D (fun s' =>
+          0 < (denC' (hG.carry D T (hG.observe D ξ)) (S.mu_c : ℂ)).re ∧
+          (hG.predict D' S.mu_c (hG.carry D T (hG.observe D ξ)) F' : ℂ) *
+              denC' (hG.carry D T (hG.observe D ξ)) (S.mu_c : ℂ) =
+            numC' (hG.carry D T (hG.observe D ξ)) (S.mu_c : ℂ) := by
+        apply htorus_view_transport T D (fun s' =>
           0 < (denC' s' (S.mu_c : ℂ)).re ∧
-          (hG.condKernel D' S.mu_c s' F' : ℂ) * denC' s' (S.mu_c : ℂ) = numC' s' (S.mu_c : ℂ))
+          (hG.predict D' S.mu_c s' F' : ℂ) * denC' s' (S.mu_c : ℂ) = numC' s' (S.mu_c : ℂ))
         have h1 := (hrep_m' S.mu_c).1.and (hrep_m' S.mu_c).2
         rwa [hG.domEnclosing_symm D T] at h1
       let mseq : ℕ → ℝ := fun n => b + 1 / ((n : ℝ) + 1)
       have hcross_all : ∀ᵐ ξ ∂μ_b, ∀ n : ℕ,
-          numC (hG.traceMap D ξ) (mseq n : ℂ) *
-            denC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) =
-          numC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) *
-            denC (hG.traceMap D ξ) (mseq n : ℂ) := by
+          numC (hG.observe D ξ) (mseq n : ℂ) *
+            denC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) =
+          numC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) *
+            denC (hG.observe D ξ) (mseq n : ℂ) := by
         rw [ae_all_iff]
         intro n
         have hmn : hPW.m_PW < mseq n := by
           have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
           dsimp [mseq, b]; linarith
-        have hcov_inf := hker_cov_inf T D (mseq n) hmn F hF
-        let N_cov : Set (hG.TraceSpace D) :=
-          {s | hG.condKernel D (mseq n) s F ≠ hG.condKernel D' (mseq n) (hG.traceTransport D T s) F'}
+        have hmn' : mseq n < hPW.m_PW + 3 := by
+          have hu := one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 1)
+            (by simp : (1:ℝ) ≤ (n:ℝ) + 1)
+          dsimp [mseq, b]; linarith
+        have hcov_inf := hker_cov_inf T D (mseq n) hmn hmn' F hF
+        let N_cov : Set (hG.View D) :=
+          {s | hG.predict D (mseq n) s F ≠ hG.predict D' (mseq n) (hG.carry D T s) F'}
         have hN_cov_meas : MeasurableSet N_cov :=
-          (measurableSet_eq_fun (hG.condKernel_measurable D (mseq n) F hF)
-            ((hG.condKernel_measurable D' (mseq n) F' hF').comp (hG.traceTransport_measurable D T))).compl
+          (measurableSet_eq_fun (hG.predict_measurable D (mseq n) F hF)
+            ((hG.predict_measurable D' (mseq n) F' hF').comp (hG.carry_measurable D T))).compl
         have hcov_tm : ∀ᵐ ξ ∂(S.torusLaw L (mseq n)).toMeasure,
-            hG.condKernel D (mseq n) (hG.traceMap D ξ) F =
-            hG.condKernel D' (mseq n) (hG.traceTransport D T (hG.traceMap D ξ)) F' := by
+            hG.predict D (mseq n) (hG.observe D ξ) F =
+            hG.predict D' (mseq n) (hG.carry D T (hG.observe D ξ)) F' := by
           refine ae_iff.mpr ?_
-          have h0_inf : (hPW.infVolLaw (mseq n)).toMeasure (hG.traceMap D ⁻¹' N_cov) = 0 :=
+          have h0_inf : (hPW.infVolLaw (mseq n)).toMeasure (hG.observe D ⁻¹' N_cov) = 0 :=
             ae_iff.mp hcov_inf
           exact (hPW.infVolLaw_chart_equiv_torus (mseq n) hmn (hG.domChart D) L (hG.hdomChart_le D T)
-            (hG.traceMap D ⁻¹' N_cov) (hG.domChart_traceEvent D N_cov hN_cov_meas)).mp h0_inf
+            (hG.observe D ⁻¹' N_cov) (hG.observe_event D N_cov hN_cov_meas)).mp h0_inf
         have hac_bm : μ_b ≪ (S.torusLaw L (mseq n)).toMeasure :=
           Measure.AbsolutelyContinuous.mk fun s hs hzero => (hac_m (mseq n) s hs).mp hzero
         have hcov_tb : ∀ᵐ ξ ∂μ_b,
-            hG.condKernel D (mseq n) (hG.traceMap D ξ) F =
-            hG.condKernel D' (mseq n) (hG.traceTransport D T (hG.traceMap D ξ)) F' :=
+            hG.predict D (mseq n) (hG.observe D ξ) F =
+            hG.predict D' (mseq n) (hG.carry D T (hG.observe D ξ)) F' :=
           hac_bm.ae_le hcov_tm
         have h1 := hmp_D.quasiMeasurePreserving.ae (hrep_m (mseq n)).2
         have h2 : ∀ᵐ ξ ∂μ_b,
-            (hG.condKernel D' (mseq n) (hG.traceTransport D T (hG.traceMap D ξ)) F' : ℂ) *
-              denC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) =
-            numC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) := by
-          apply htorus_trace_transport T D (fun s' =>
-            (hG.condKernel D' (mseq n) s' F' : ℂ) * denC' s' (mseq n : ℂ) =
+            (hG.predict D' (mseq n) (hG.carry D T (hG.observe D ξ)) F' : ℂ) *
+              denC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) =
+            numC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) := by
+          apply htorus_view_transport T D (fun s' =>
+            (hG.predict D' (mseq n) s' F' : ℂ) * denC' s' (mseq n : ℂ) =
               numC' s' (mseq n : ℂ))
           have h' := (hrep_m' (mseq n)).2
           rwa [hG.domEnclosing_symm D T] at h'
         filter_upwards [hcov_tb, h1, h2] with ξ hcov hr1 hr2
-        calc numC (hG.traceMap D ξ) (mseq n : ℂ) *
-              denC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ)
-            = ((hG.condKernel D (mseq n) (hG.traceMap D ξ) F : ℂ) *
-                denC (hG.traceMap D ξ) (mseq n : ℂ)) *
-              denC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) := by rw [← hr1]
-          _ = ((hG.condKernel D' (mseq n) (hG.traceTransport D T (hG.traceMap D ξ)) F' : ℂ) *
-                denC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ)) *
-              denC (hG.traceMap D ξ) (mseq n : ℂ) := by rw [hcov]; ring
-          _ = numC' (hG.traceTransport D T (hG.traceMap D ξ)) (mseq n : ℂ) *
-              denC (hG.traceMap D ξ) (mseq n : ℂ) := by rw [hr2]
+        calc numC (hG.observe D ξ) (mseq n : ℂ) *
+              denC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ)
+            = ((hG.predict D (mseq n) (hG.observe D ξ) F : ℂ) *
+                denC (hG.observe D ξ) (mseq n : ℂ)) *
+              denC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) := by rw [← hr1]
+          _ = ((hG.predict D' (mseq n) (hG.carry D T (hG.observe D ξ)) F' : ℂ) *
+                denC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ)) *
+              denC (hG.observe D ξ) (mseq n : ℂ) := by rw [hcov]; ring
+          _ = numC' (hG.carry D T (hG.observe D ξ)) (mseq n : ℂ) *
+              denC (hG.observe D ξ) (mseq n : ℂ) := by rw [hr2]
       have hcov_tb_muc : ∀ᵐ ξ ∂μ_b,
-          hG.condKernel D S.mu_c (hG.traceMap D ξ) F =
-          hG.condKernel D' S.mu_c (hG.traceTransport D T (hG.traceMap D ξ)) F' := by
+          hG.predict D S.mu_c (hG.observe D ξ) F =
+          hG.predict D' S.mu_c (hG.carry D T (hG.observe D ξ)) F' := by
         have hmseq_tendsto : Tendsto (fun n : ℕ => (mseq n : ℂ)) atTop (𝓝[≠] (b : ℂ)) := by
           rw [tendsto_nhdsWithin_iff]
           constructor
@@ -2749,9 +2381,9 @@ theorem lemma_2_proved
         filter_upwards [han_μ, han'_μ, hcross_all, hden_muc, hden'_muc] with ξ
           ⟨hn1, hd1⟩ ⟨hn2, hd2⟩ hcr ⟨hpos1, hrep1⟩ ⟨hpos2, hrep2⟩
         let LHS : ℂ → ℂ := fun z =>
-          numC (hG.traceMap D ξ) z * denC' (hG.traceTransport D T (hG.traceMap D ξ)) z
+          numC (hG.observe D ξ) z * denC' (hG.carry D T (hG.observe D ξ)) z
         let RHS : ℂ → ℂ := fun z =>
-          numC' (hG.traceTransport D T (hG.traceMap D ξ)) z * denC (hG.traceMap D ξ) z
+          numC' (hG.carry D T (hG.observe D ξ)) z * denC (hG.observe D ξ) z
         have hfreq : ∃ᶠ z in 𝓝[≠] (b : ℂ), LHS z = RHS z :=
           hmseq_tendsto.frequently (Frequently.of_forall hcr)
         have hEq_fun : LHS = RHS :=
@@ -2759,38 +2391,38 @@ theorem lemma_2_proved
         have hEq_muc := congr_fun hEq_fun (S.mu_c : ℂ)
         dsimp [LHS, RHS] at hEq_muc
         rw [← hrep1, ← hrep2] at hEq_muc
-        have hd1_ne : denC (hG.traceMap D ξ) (S.mu_c : ℂ) ≠ 0 := fun h => by
+        have hd1_ne : denC (hG.observe D ξ) (S.mu_c : ℂ) ≠ 0 := fun h => by
           rw [h, Complex.zero_re] at hpos1; exact lt_irrefl 0 hpos1
-        have hd2_ne : denC' (hG.traceTransport D T (hG.traceMap D ξ)) (S.mu_c : ℂ) ≠ 0 := fun h => by
+        have hd2_ne : denC' (hG.carry D T (hG.observe D ξ)) (S.mu_c : ℂ) ≠ 0 := fun h => by
           rw [h, Complex.zero_re] at hpos2; exact lt_irrefl 0 hpos2
-        have hEq_c : (hG.condKernel D S.mu_c (hG.traceMap D ξ) F : ℂ) =
-            (hG.condKernel D' S.mu_c (hG.traceTransport D T (hG.traceMap D ξ)) F' : ℂ) := by
-          have h1 : ((hG.condKernel D S.mu_c (hG.traceMap D ξ) F : ℂ) -
-              (hG.condKernel D' S.mu_c (hG.traceTransport D T (hG.traceMap D ξ)) F' : ℂ)) *
-              (denC (hG.traceMap D ξ) (S.mu_c : ℂ) *
-                denC' (hG.traceTransport D T (hG.traceMap D ξ)) (S.mu_c : ℂ)) = 0 := by
+        have hEq_c : (hG.predict D S.mu_c (hG.observe D ξ) F : ℂ) =
+            (hG.predict D' S.mu_c (hG.carry D T (hG.observe D ξ)) F' : ℂ) := by
+          have h1 : ((hG.predict D S.mu_c (hG.observe D ξ) F : ℂ) -
+              (hG.predict D' S.mu_c (hG.carry D T (hG.observe D ξ)) F' : ℂ)) *
+              (denC (hG.observe D ξ) (S.mu_c : ℂ) *
+                denC' (hG.carry D T (hG.observe D ξ)) (S.mu_c : ℂ)) = 0 := by
             linear_combination hEq_muc
           exact sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right (mul_ne_zero hd1_ne hd2_ne))
         exact Complex.ofReal_injective hEq_c
       -- Transfer from μ_b (torus L) to S.criticalLaw via chart equivalence on domChart D
-      let N_muc : Set (hG.TraceSpace D) :=
-        {s | hG.condKernel D S.mu_c s F ≠ hG.condKernel D' S.mu_c (hG.traceTransport D T s) F'}
+      let N_muc : Set (hG.View D) :=
+        {s | hG.predict D S.mu_c s F ≠ hG.predict D' S.mu_c (hG.carry D T s) F'}
       have hN_muc_meas : MeasurableSet N_muc :=
-        (measurableSet_eq_fun (hG.condKernel_measurable D S.mu_c F hF)
-          ((hG.condKernel_measurable D' S.mu_c F' hF').comp (hG.traceTransport_measurable D T))).compl
-      have h0_Lb : μ_b (hG.traceMap D ⁻¹' N_muc) = 0 := ae_iff.mp hcov_tb_muc
-      have hN_chart : hG.IsChartEvent (hG.domChart D) (hG.traceMap D ⁻¹' N_muc) :=
-        hG.domChart_traceEvent D N_muc hN_muc_meas
-      have h0_inf : (hPW.infVolLaw b).toMeasure (hG.traceMap D ⁻¹' N_muc) = 0 :=
+        (measurableSet_eq_fun (hG.predict_measurable D S.mu_c F hF)
+          ((hG.predict_measurable D' S.mu_c F' hF').comp (hG.carry_measurable D T))).compl
+      have h0_Lb : μ_b (hG.observe D ⁻¹' N_muc) = 0 := ae_iff.mp hcov_tb_muc
+      have hN_chart : hG.IsChartEvent (hG.domChart D) (hG.observe D ⁻¹' N_muc) :=
+        hG.observe_event D N_muc hN_muc_meas
+      have h0_inf : (hPW.infVolLaw b).toMeasure (hG.observe D ⁻¹' N_muc) = 0 :=
         (hPW.infVolLaw_chart_equiv_torus b hb_PW (hG.domChart D) L (hG.hdomChart_le D T)
           _ hN_chart).mpr h0_Lb
-      have h0_kU_b : (S.torusLaw (hG.chartEnclosing (hG.domChart D)) b).toMeasure (hG.traceMap D ⁻¹' N_muc) = 0 :=
+      have h0_kU_b : (S.torusLaw (hG.chartEnclosing (hG.domChart D)) b).toMeasure (hG.observe D ⁻¹' N_muc) = 0 :=
         (hPW.infVolLaw_chart_equiv_torus b hb_PW (hG.domChart D) (hG.chartEnclosing (hG.domChart D))
           le_rfl _ hN_chart).mp h0_inf
-      have h0_kU_muc : (S.torusLaw (hG.chartEnclosing (hG.domChart D)) S.mu_c).toMeasure (hG.traceMap D ⁻¹' N_muc) = 0 :=
+      have h0_kU_muc : (S.torusLaw (hG.chartEnclosing (hG.domChart D)) S.mu_c).toMeasure (hG.observe D ⁻¹' N_muc) = 0 :=
         (htorus_equiv_mass (hG.chartEnclosing (hG.domChart D)) (hG.hchartEnclosing (hG.domChart D))
           b S.mu_c _ (hG.chartEvent_measurable _ _ hN_chart)).mp h0_kU_b
-      exact ae_iff.mpr (hG.critical_locallyNormal (hG.domChart D) _ hN_chart h0_kU_muc)
+      exact ae_iff.mpr (hG.critical_locallyNormal S.criticalLaw S.volume_limit_critical (hG.domChart D) _ hN_chart h0_kU_muc)
     intro T
     -- Proved A5: local normality of pushforwardMotion T S.criticalLaw on every bounded chart U
     have hlocNorm : ∀ (U : hG.Chart) (E : Set TemperedField), hG.IsChartEvent U E →
@@ -2804,7 +2436,7 @@ theorem lemma_2_proved
         (hPW.infVolLaw_chart_equiv_torus b hb_PW U (hG.chartEnclosing U) le_rfl E hEU).mpr h0_b
       have hmp : MeasurePreserving (motionFieldMap T) (hPW.infVolLaw b).toMeasure
           (hPW.infVolLaw b).toMeasure :=
-        ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl b hb_PW T)⟩
+        ⟨(motionFieldMap T).continuous.measurable, congr_arg Subtype.val (hinf_eucl b hb_PW hb_upper T)⟩
       have h0_inf_pre : (hPW.infVolLaw b).toMeasure (motionFieldMap T ⁻¹' E) = 0 := by
         rw [← hmp.map_eq, Measure.map_apply hmp.measurable hE_meas] at h0_inf
         exact h0_inf
@@ -2818,11 +2450,12 @@ theorem lemma_2_proved
       have h0_U₀_muc : (S.torusLaw (hG.chartEnclosing U₀) S.mu_c).toMeasure (motionFieldMap T ⁻¹' E) = 0 :=
         (htorus_equiv_mass (hG.chartEnclosing U₀) (hG.hchartEnclosing U₀) b S.mu_c _ hE₀_meas).mp h0_U₀_b
       have h0_crit : S.criticalLaw.toMeasure (motionFieldMap T ⁻¹' E) = 0 :=
-        hG.critical_locallyNormal U₀ _ hE₀_chart h0_U₀_muc
+        hG.critical_locallyNormal S.criticalLaw S.volume_limit_critical U₀ _ hE₀_chart h0_U₀_muc
       change (S.criticalLaw.toMeasure.map (motionFieldMap T)) E = 0
       rw [Measure.map_apply (motionFieldMap T).continuous.measurable hE_meas]
       exact h0_crit
     -- Proved A6: full exterior DLR conditional equations for pushforwardMotion T S.criticalLaw
+    refine critical_unique hStd S.volume_limit_critical ?_
     refine hG.uniqueness_gibbs_critical (pushforwardMotion T S.criticalLaw) hlocNorm ?_
     intro D F hF E hE_ext
     let D₀ := hG.domTransport T.symm D
@@ -2841,40 +2474,46 @@ theorem lemma_2_proved
       change ∫ ω in E, F ω ∂(S.criticalLaw.toMeasure.map (motionFieldMap T)) = _
       rw [setIntegral_map hE_meas (hG.interiorTest_measurable D F hF).aestronglyMeasurable
         hT_meas.aemeasurable]
-    have hRHS : ∫ ω in E, hG.condKernel D S.mu_c (hG.traceMap D ω) F
+    have hRHS : ∫ ω in E, hG.predict D S.mu_c (hG.observe D ω) F
           ∂(pushforwardMotion T S.criticalLaw).toMeasure =
         ∫ ξ in motionFieldMap T ⁻¹' E,
-          hG.condKernel D S.mu_c (hG.traceMap D (motionFieldMap T ξ)) F
+          hG.predict D S.mu_c (hG.observe D (motionFieldMap T ξ)) F
           ∂S.criticalLaw.toMeasure := by
-      change ∫ ω in E, hG.condKernel D S.mu_c (hG.traceMap D ω) F
+      change ∫ ω in E, hG.predict D S.mu_c (hG.observe D ω) F
         ∂(S.criticalLaw.toMeasure.map (motionFieldMap T)) = _
-      have hkm : Measurable (fun ω => hG.condKernel D S.mu_c (hG.traceMap D ω) F) :=
-        (hG.condKernel_measurable D S.mu_c F hF).comp (hG.traceMap_measurable D)
+      have hkm : Measurable (fun ω => hG.predict D S.mu_c (hG.observe D ω) F) :=
+        (hG.predict_measurable D S.mu_c F hF).comp (hG.observe_measurable D)
       rw [setIntegral_map hE_meas hkm.aestronglyMeasurable hT_meas.aemeasurable]
+    change _ = ∫ ω in E, hG.predict D S.mu_c (hG.observe D ω) F
+      ∂(pushforwardMotion T S.criticalLaw).toMeasure
     rw [hLHS, hRHS]
-    have hcompat := hcrit_traceTransport D₀ T
+    have hcompat : ∀ᵐ ξ ∂S.criticalLaw.toMeasure,
+        hG.observe (hG.domTransport T D₀) (motionFieldMap T ξ) =
+          hG.carry D₀ T (hG.observe D₀ ξ) := Eventually.of_forall (hG.carry_observe D₀ T)
     have hker := hker_cov_crit T D₀ F₀ hF₀
     have hgoal : ∀ (D₁ : hG.Domain) (hD : D₁ = D)
-        (tr : hG.TraceSpace D₀ → hG.TraceSpace D₁)
-        (hcompat' : ∀ᵐ ξ ∂S.criticalLaw.toMeasure, hG.traceMap D₁ (motionFieldMap T ξ) = tr (hG.traceMap D₀ ξ))
+        (tr : hG.View D₀ → hG.View D₁)
+        (hcompat' : ∀ᵐ ξ ∂S.criticalLaw.toMeasure, hG.observe D₁ (motionFieldMap T ξ) = tr (hG.observe D₀ ξ))
         (hker' : ∀ᵐ ξ ∂S.criticalLaw.toMeasure,
-          hG.condKernel D₀ S.mu_c (hG.traceMap D₀ ξ) F₀ =
-          hG.condKernel D₁ S.mu_c (tr (hG.traceMap D₀ ξ)) (fun ω => F₀ (motionFieldMap T.symm ω))),
+          hG.predict D₀ S.mu_c (hG.observe D₀ ξ) F₀ =
+          hG.predict D₁ S.mu_c (tr (hG.observe D₀ ξ)) (fun ω => F₀ (motionFieldMap T.symm ω))),
         ∫ ξ in motionFieldMap T ⁻¹' E, F (motionFieldMap T ξ) ∂S.criticalLaw.toMeasure =
         ∫ ξ in motionFieldMap T ⁻¹' E,
-          hG.condKernel D S.mu_c (hG.traceMap D (motionFieldMap T ξ)) F ∂S.criticalLaw.toMeasure := by
+          hG.predict D S.mu_c (hG.observe D (motionFieldMap T ξ)) F ∂S.criticalLaw.toMeasure := by
       intro D₁ hD; subst hD
       intro tr hcompat' hker'
-      have hcond0 := hG.critical_cond_eq D₀ F₀ hF₀ (motionFieldMap T ⁻¹' E) hE₀_ext
+      have hcond0 := hG.critical_cond_eq S.criticalLaw S.volume_limit_critical D₀ F₀ hF₀ (motionFieldMap T ⁻¹' E) hE₀_ext
       change ∫ ξ in motionFieldMap T ⁻¹' E, F₀ ξ ∂S.criticalLaw.toMeasure = _
       rw [hcond0]
+      change ∫ ξ in motionFieldMap T ⁻¹' E, hG.predict D₀ S.mu_c (hG.observe D₀ ξ) F₀
+        ∂S.criticalLaw.toMeasure = _
       refine setIntegral_congr_ae hE₀_meas ?_
       filter_upwards [hcompat', hker'] with ξ hξ hk _
       rw [hk, ← hξ]
       have hF_cancel : (fun ω => F₀ (motionFieldMap T.symm ω)) = F := by
         funext ω; dsimp [F₀]; rw [motionFieldMap_symm_cancel]
       rw [hF_cancel]
-    exact hgoal (hG.domTransport T D₀) hT_D₀ (hG.traceTransport D₀ T) hcompat hker
+    exact hgoal (hG.domTransport T D₀) hT_D₀ (hG.carry D₀ T) hcompat hker
   -- Part 2: Reflection positivity of S.criticalLaw
   obtain ⟨st1⟩ := step1_transfer S hZ hK hH hG
   let e0 : E3 := EuclideanSpace.basisFun (Fin 3) ℝ 0
@@ -3181,7 +2820,7 @@ theorem lemma_2_proved
     have hTr_map : S.criticalLaw.toMeasure.map (motionFieldMap T_r) = S.criticalLaw.toMeasure :=
       congr_arg Subtype.val (hEucl_crit T_r)
     rw [hTr_map]
-  -- Tightness of the rescaled sequence from rescaled_variance_L1_L2_bound_A + hStd.minlos_levy_tight
+  -- Tightness of the rescaled sequence from rescaled_variance_L1_L2_bound_A + hStd.minlos_variance
   have htight_seq : IsTightMeasureSet (Set.range (fun j =>
       (rescaledFieldLaw S.criticalLaw (R j) (lt_of_lt_of_le zero_lt_one (hR j))
         (Real.sqrt (cubeAverage st1.G (R j))) : Measure TemperedField))) := by
@@ -3189,7 +2828,7 @@ theorem lemma_2_proved
     let μ_seq : ULift ℕ → FieldLaw := fun j =>
       rescaledFieldLaw S.criticalLaw (R j.down) (lt_of_lt_of_le zero_lt_one (hR j.down))
         (Real.sqrt (cubeAverage st1.G (R j.down)))
-    have htight_u := (hStd.minlos_levy_tight μ_seq C
+    have htight_u := (hStd.minlos_variance μ_seq C
       (fun j f => memLp_rescaled (lt_of_lt_of_le zero_lt_one (hR j.down)) (st1.hmemLp 2 _))
       (fun j f => by rw [fieldMean_rescaled, st1.hmean_zero, mul_zero])
       (fun j f => hC (R j.down) (hR j.down) f)).1

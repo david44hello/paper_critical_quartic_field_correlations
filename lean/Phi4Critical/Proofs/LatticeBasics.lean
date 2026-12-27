@@ -2,6 +2,8 @@
 module
 
 public import Phi4Critical.Model
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
@@ -22,12 +24,65 @@ Proves fundamental properties directly for the explicit periodic lattice measure
 3. Sign symmetry `φ ↦ -φ` (zero mean) and periodic translation invariance `x ↦ x + z`.
 4. Reduction of Zhao's raw squared-site tree bound (`tree_upper_raw`) to `12λ a³ ∑ F₁F₂F₃F₄`
    using `Goel261KInputs.paired_upper`.
-5. Two-shift derivation of `E_b[exp(A |Q_a|)] ≤ C` from `Goel287Inputs.prop_3_2_mass_shift`.
+5. Two-shift derivation of `E_b[exp(A |Q_a|)] ≤ C` from the compact log-derivative bound in [G].
 6. Opposite-layer coordinate reflection positivity on `Λ_{n, halfL}`.
 -/
 
 @[expose] public section
 noncomputable section
+
+namespace Phi4Critical.Model
+open MeasureTheory Set
+open scoped BigOperators
+
+/-- Intermediate estimates in the cell convention, constructed in SiteAverage. -/
+structure ZhaoInputs (S : Phi4Data) where
+  c_Z : ℝ
+  C_Z : ℝ
+  hc_Z : 0 < c_Z
+  hC_Z : 0 < C_Z
+  /-- Cell-filled form of [Z, Proposition 2, (3.3)], with adjusted constants. `G_a(x) ≍ A_a(|x|_∞ ∨ a)` and `A_a(r) ≍ r⁻¹` for `a ≤ r ≤ 1`. -/
+  comp : ∀ (n : ℕ), 1 ≤ n →
+    (∀ x : E3,
+      c_Z * S.A_a n (max (supNorm x) (mesh n)) ≤ S.G_a_cell n x ∧
+      S.G_a_cell n x ≤ C_Z * S.A_a n (max (supNorm x) (mesh n))) ∧
+    (∀ r : ℝ, mesh n ≤ r → r ≤ 1 →
+      c_Z * r⁻¹ ≤ S.A_a n r ∧ S.A_a n r ≤ C_Z * r⁻¹)
+  /-- Cell-filled form of [Z, Proposition 2, (3.3)], with adjusted constants. `c_Z (R/s) ≤ A_a(s)/A_a(R) ≤ C_Z (R/s)^{3/2}` for `a ≤ s ≤ R`. -/
+  rough : ∀ (n : ℕ), 1 ≤ n → ∀ (s R : ℝ), mesh n ≤ s → s ≤ R →
+    0 < S.A_a n R ∧
+    c_Z * (R / s) ≤ S.A_a n s / S.A_a n R ∧
+    S.A_a n s / S.A_a n R ≤ C_Z * (R / s) ^ ((3 : ℝ) / 2)
+  /-- Cell-filled form of [Z, Proposition 2, (3.4)], with adjusted constants. `∫_{Q_R} G_a² + (12λ)⁻¹ ≤ C_Z R³ A_a(R)²` for `R ≥ 1`. -/
+  bubble : ∀ (n : ℕ), 1 ≤ n → ∀ (R : ℝ), 1 ≤ R →
+    (∫ x in cube R, (S.G_a_cell n x) ^ 2) + (12 * S.lam)⁻¹ ≤
+      C_Z * R ^ 3 * (S.A_a n R) ^ 2
+  /-- Zhao (3.12) & following paragraph: periodic torus comparison for large even `L = 2(halfL+1)`
+  and sufficiently fine mesh `n ≥ n₀(halfL)`. -/
+  torus_comp : ∃ halfL₀ : ℕ, ∀ (halfL : ℕ), halfL₀ ≤ halfL →
+    let L : ℝ := (evenSide halfL : ℝ)
+    ∃ n₀ : ℕ, ∀ (n : ℕ), n₀ ≤ n →
+      (∀ x : LatSite n halfL, 0 ≤ S.S_lat n halfL x) ∧
+      (∀ x : E3, supNorm x ≤ L / 10 →
+        |S.S_cell n halfL x - S.G_a_cell n x| ≤ C_Z * S.A_a n L) ∧
+      (∀ x : E3, supNorm x < L / 2 → L / 10 < supNorm x →
+        S.S_cell n halfL x ≤ C_Z * S.A_a n L)
+  /-- Zhao (B.2) in raw squared-site form:
+  `D ≤ 12λ · a³ ∑_x F₁(x) F₂(x) · (1/2) Cov(φ(x)², Z₃ Z₄)`. -/
+  tree_upper_raw : ∀ (n halfL : ℕ), 1 ≤ n →
+    ∀ h₁ h₂ h₃ h₄ : LatSite n halfL → ℝ,
+      (∀ x, 0 ≤ h₁ x) → (∀ x, 0 ≤ h₂ x) → (∀ x, 0 ≤ h₃ x) → (∀ x, 0 ≤ h₄ x) →
+      let μ := latticeGibbsMeasure n halfL S.lam (S.b_c n)
+      let F (h : LatSite n halfL → ℝ) := latticeConv n halfL (S.S_lat n halfL) h
+      let Z (h : LatSite n halfL → ℝ) (φ : LatSite n halfL → ℝ) :=
+        (mesh n) ^ 3 * ∑ y : LatSite n halfL, h y * φ y
+      let halfCovSq (x : LatSite n halfL) :=
+        (1 / 2 : ℝ) * ((∫ φ, (φ x) ^ 2 * Z h₃ φ * Z h₄ φ ∂μ) -
+          (∫ φ, (φ x) ^ 2 ∂μ) * (∫ φ, Z h₃ φ * Z h₄ φ ∂μ))
+      latticeNegHalfCum4 n halfL S.lam (S.b_c n) h₁ h₂ h₃ h₄ ≤
+        12 * S.lam * (mesh n) ^ 3 * ∑ x : LatSite n halfL, F h₁ x * F h₂ x * halfCovSq x
+
+end Phi4Critical.Model
 
 namespace Phi4Critical.Proofs.LatticeBasics
 
@@ -574,7 +629,7 @@ theorem latticeSmear_cov_eq (n halfL : ℕ) (lam b : ℝ) (hlam : 0 < lam)
 `D ≤ 12λ a³ ∑_x F₁(x) F₂(x) F₃(x) F₄(x)` using `Goel261KInputs.paired_upper` applied
 to the single-site weight `δ_x` (the paper, §3). -/
 theorem lattice_tree_upper_of_raw
-    (S : Phi4Setup) (hZ : ZhaoInputs S) (hK : Goel261KInputs S)
+    (S : Phi4Data) (hZ : ZhaoInputs S) (hK : Goel261KInputs S)
     (n halfL : ℕ) (hn : 1 ≤ n)
     (h₁ h₂ h₃ h₄ : LatSite n halfL → ℝ)
     (hh₁ : ∀ x, 0 ≤ h₁ x) (hh₂ : ∀ x, 0 ≤ h₂ x)
@@ -619,7 +674,7 @@ theorem lattice_tree_upper_of_raw
         ∂(latticeGibbsMeasure n halfL S.lam (S.b_c n)) =
       latticeConv n halfL (S.S_lat n halfL) h x := fun h => by
     rw [latticeSmear_cov_eq n halfL S.lam (S.b_c n) S.hlam δ h]
-    unfold latticeConv Phi4Setup.S_lat
+    unfold latticeConv Phi4Data.S_lat
     have hinner : ∑ y : LatSite n halfL, ∑ z : LatSite n halfL,
         δ y * h z * latticeTwoPoint n halfL S.lam (S.b_c n) (y - z) =
         ((mesh n) ^ 3)⁻¹ * ∑ z : LatSite n halfL,
@@ -651,6 +706,23 @@ theorem lattice_tree_upper_of_raw
   rw [hsq_eq, hsq4_eq] at hDnn
   linarith
 
+/-- Every real exponential of the centered square is integrable by the quartic tail. -/
+private lemma integrable_exp_Q (n halfL : ℕ) (lam b C_a0 : ℝ) (hlam : 0 < lam) (c : ℝ) :
+    Integrable (fun φ => Real.exp (c * latticeCenteredSquare n halfL C_a0 φ))
+      (latticeGibbsMeasure n halfL lam b) := by
+  set Q := latticeCenteredSquare n halfL C_a0
+  apply integrable_gibbs_of_integrable_mul_weight n halfL lam b hlam
+  have hdom := integrable_exp_neg_latticeAction_quad n halfL lam b (-2 * c) hlam
+  let Kconst : ℝ := Real.exp
+    (-c * (mesh n) ^ 3 * (Fintype.card (LatSite n halfL) : ℝ) * C_a0)
+  refine (hdom.const_mul Kconst).congr (Eventually.of_forall fun φ => ?_)
+  dsimp only [Kconst]
+  rw [← Real.exp_add, ← Real.exp_add]
+  congr 1
+  dsimp [Q, latticeCenteredSquare]
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  ring
+
 /-- Integrability of `exp (A * |Q_a(φ)|)` under any positive-coupling lattice Gibbs measure. -/
 theorem latticeGibbsMeasure_integrable_exp_abs_Q
     (n halfL : ℕ) (lam b C_a0 A : ℝ) (hlam : 0 < lam) :
@@ -658,19 +730,8 @@ theorem latticeGibbsMeasure_integrable_exp_abs_Q
       (latticeGibbsMeasure n halfL lam b) := by
   set μ := latticeGibbsMeasure n halfL lam b
   set Q := latticeCenteredSquare n halfL C_a0
-  have hint_exp : ∀ c : ℝ, Integrable (fun φ => Real.exp (c * Q φ)) μ := by
-    intro c
-    apply integrable_gibbs_of_integrable_mul_weight n halfL lam b hlam
-    have hdom := integrable_exp_neg_latticeAction_quad n halfL lam b (-2 * c) hlam
-    let Kconst : ℝ := Real.exp
-      (-c * (mesh n) ^ 3 * (Fintype.card (LatSite n halfL) : ℝ) * C_a0)
-    refine (hdom.const_mul Kconst).congr (Eventually.of_forall fun φ => ?_)
-    dsimp only [Kconst]
-    rw [← Real.exp_add, ← Real.exp_add]
-    congr 1
-    dsimp [Q, latticeCenteredSquare]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    ring
+  have hint_exp : ∀ c : ℝ, Integrable (fun φ => Real.exp (c * Q φ)) μ :=
+    integrable_exp_Q n halfL lam b C_a0 hlam
   have hpt : ∀ φ, Real.exp (A * |Q φ|) ≤ Real.exp (A * Q φ) + Real.exp (-A * Q φ) := by
     intro φ
     rcases le_total 0 (Q φ) with hq | hq
@@ -829,16 +890,49 @@ theorem latticeGibbsMeasure_tilt_integral
     funext φ; rw [smul_eq_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le, mul_comm]
   rw [hcongr]; dsimp [I_den]; ring
 
-/-- Two-shift derivation of the uniform exponential moment bound `E_b[exp(A |Q_a|)] ≤ C`
-from `Goel287Inputs.prop_3_2_mass_shift` at `δ = ±2A` (the paper, §4, proof of Lemma 4.2). -/
+/-- A finite-volume cumulant generating function is analytic at every real parameter.
+The only integrability input here is the quartic tail, proved above. -/
+private lemma differentiable_latticeLogTilt (S : Phi4Data) (k n : ℕ) (b : ℝ) :
+    Differentiable ℝ (latticeLogTilt S k n b) := by
+  let Q := latticeCenteredSquare n (dyadicHalf k) (S.C_a0 n)
+  let μ := latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n)
+  have he : ProbabilityTheory.integrableExpSet Q μ = univ :=
+    Set.eq_univ_of_forall (integrable_exp_Q n (dyadicHalf k) S.lam (1 + b + S.B_a n)
+      (S.C_a0 n) S.hlam)
+  have hd : Differentiable ℝ (ProbabilityTheory.cgf Q μ) :=
+    fun t => (ProbabilityTheory.analyticAt_cgf (by rw [he, interior_univ]; exact mem_univ t)).differentiableAt
+  exact hd.comp (show Differentiable ℝ (fun t : ℝ => (b - t) / 2) by fun_prop)
+
+/-- One shift. Apply the mean value bound to log Dₐ on the unordered interval
+from b to b - δ. The normalization Dₐ(b) = 1 removes the additive constant. -/
+theorem lattice_mass_shift (S : Phi4Data) (hG : Goel287Inputs S)
+    (b : ℝ) (hb : hG.b_high ≤ b) (k : ℕ) (hk : hG.k_min ≤ k) (δ : ℝ) :
+    ∃ C : ℝ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
+      ∫ φ, Real.exp ((δ / 2) * latticeCenteredSquare n (dyadicHalf k) (S.C_a0 n) φ)
+        ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n)) ≤ C := by
+  obtain ⟨M, n₀, hM⟩ := hG.prop_3_2_log_deriv b hb k hk (Set.uIcc b (b - δ)) isCompact_uIcc
+  refine ⟨Real.exp (M * ‖b - δ - b‖), n₀, fun n hn => ?_⟩
+  haveI := latticeGibbsMeasure_isProbabilityMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n) S.hlam
+  have hbase : latticeLogTilt S k n b b = 0 := by simp [latticeLogTilt]
+  have h := (convex_uIcc b (b - δ)).norm_image_sub_le_of_norm_deriv_le
+    (fun t _ => differentiable_latticeLogTilt S k n b t) (hM n hn)
+    left_mem_uIcc right_mem_uIcc
+  rw [hbase, sub_zero, Real.norm_eq_abs] at h
+  have hu := (le_abs_self _).trans h
+  unfold latticeLogTilt at hu
+  rw [sub_sub_cancel] at hu
+  exact (Real.log_le_iff_le_exp (ProbabilityTheory.mgf_pos
+    (integrable_exp_Q n (dyadicHalf k) S.lam (1 + b + S.B_a n) (S.C_a0 n) S.hlam (δ / 2)))).mp hu
+
+/-- Combine the two proved one-shift estimates at δ = ±2A (§4, Lemma 4.1). -/
 theorem lattice_exp_moment_of_mass_shift
-    (S : Phi4Setup) (hG : Goel287Inputs S)
+    (S : Phi4Data) (hG : Goel287Inputs S)
     (b : ℝ) (hb : hG.b_high ≤ b) (k : ℕ) (hk : hG.k_min ≤ k) (A : ℝ) (hA : 0 < A) :
     ∃ C : ℝ, ∃ n₀ : ℕ, ∀ n : ℕ, n₀ ≤ n →
       ∫ φ, Real.exp (A * |latticeCenteredSquare n (dyadicHalf k) (S.C_a0 n) φ|)
         ∂(latticeGibbsMeasure n (dyadicHalf k) S.lam (1 + b + S.B_a n)) ≤ C := by
-  obtain ⟨C₁, n₁, h₁⟩ := hG.prop_3_2_mass_shift b hb k hk (2 * A)
-  obtain ⟨C₂, n₂, h₂⟩ := hG.prop_3_2_mass_shift b hb k hk (-(2 * A))
+  obtain ⟨C₁, n₁, h₁⟩ := lattice_mass_shift S hG b hb k hk (2 * A)
+  obtain ⟨C₂, n₂, h₂⟩ := lattice_mass_shift S hG b hb k hk (-(2 * A))
   refine ⟨C₁ + C₂, max n₁ n₂, fun n hn => ?_⟩
   have h1n := h₁ n (le_trans (le_max_left _ _) hn)
   have h2n := h₂ n (le_trans (le_max_right _ _) hn)
@@ -853,20 +947,8 @@ theorem lattice_exp_moment_of_mass_shift
     simpa [show (2 * A) / 2 = A by ring] using h1n
   have h2n' : ∫ φ, Real.exp (-A * Q φ) ∂μ ≤ C₂ := by
     simpa [show -(2 * A) / 2 = -A by ring] using h2n
-  have hint_exp : ∀ c : ℝ, Integrable (fun φ => Real.exp (c * Q φ)) μ := by
-    intro c
-    apply integrable_gibbs_of_integrable_mul_weight n (dyadicHalf k) S.lam (1 + b + S.B_a n) S.hlam
-    have hdom := integrable_exp_neg_latticeAction_quad n (dyadicHalf k) S.lam
-      (1 + b + S.B_a n) (-2 * c) S.hlam
-    let Kconst : ℝ := Real.exp
-      (-c * (mesh n) ^ 3 * (Fintype.card (LatSite n (dyadicHalf k)) : ℝ) * S.C_a0 n)
-    refine (hdom.const_mul Kconst).congr (Eventually.of_forall fun φ => ?_)
-    dsimp only [Kconst]
-    rw [← Real.exp_add, ← Real.exp_add]
-    congr 1
-    dsimp [Q, latticeCenteredSquare]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    ring
+  have hint_exp : ∀ c : ℝ, Integrable (fun φ => Real.exp (c * Q φ)) μ :=
+    integrable_exp_Q n (dyadicHalf k) S.lam (1 + b + S.B_a n) (S.C_a0 n) S.hlam
   have hint_abs : Integrable (fun φ => Real.exp (A * |Q φ|)) μ := by
     refine ((hint_exp A).add (hint_exp (-A))).mono' ?_ (Eventually.of_forall fun φ => ?_)
     · have : Continuous Q := by unfold Q latticeCenteredSquare; fun_prop

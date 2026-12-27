@@ -2,6 +2,7 @@
 module
 
 public import Phi4Critical.Model
+public import Phi4Critical.Proofs.Periodic
 public import Phi4Critical.Proofs.Analysis3D
 public import Phi4Critical.Proofs.LatticeBasics
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -32,6 +33,35 @@ Proves:
 
 @[expose] public section
 noncomputable section
+
+namespace Phi4Critical.Model
+
+/-- Internal data after the construction of the tempered realization. -/
+structure Phi4Setup extends Phi4Data where
+  criticalLaw : FieldLaw
+  volume_limit_critical : IsCriticalLaw toPhi4Data criticalLaw
+
+instance : Coe Phi4Setup Phi4Data := ⟨Phi4Setup.toPhi4Data⟩
+
+open Filter MeasureTheory
+open scoped Topology BigOperators
+
+/-- Pass the Ising moment inequality to the quartic lattice measure using
+convergence of both moments in the block approximation. -/
+theorem HuangInputs.wick_even {S : Phi4Data} (H : HuangInputs S) :
+    ∀ (n halfL : ℕ), 1 ≤ n → ∀ (b : ℝ),
+    ∀ (p : ℕ) (h : LatSite n halfL → ℝ), (∀ x, 0 ≤ h x) →
+      let μ := latticeGibbsMeasure n halfL S.lam b
+      let Z (φ : LatSite n halfL → ℝ) := (mesh n) ^ 3 * ∑ x : LatSite n halfL, h x * φ x
+      ∫ φ, (Z φ) ^ (2 * p) ∂μ ≤
+        ((Nat.doubleFactorial (2 * p - 1) : ℝ)) * (∫ φ, (Z φ) ^ 2 ∂μ) ^ p := by
+  intro n halfL hn b p h hh
+  exact le_of_tendsto_of_tendsto
+    (H.block_limit n halfL hn b h hh (2*p))
+    (tendsto_const_nhds.mul ((H.block_limit n halfL hn b h hh 2).pow p))
+    (H.wick_block n halfL hn b p h hh)
+
+end Phi4Critical.Model
 
 namespace Phi4Critical.Proofs.Step1Transfer
 
@@ -256,7 +286,7 @@ private lemma evenSide_dyadicHalf_nat (k : ℕ) : evenSide (dyadicHalf k) = 2 ^ 
   have h1 : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by norm_num)
   rw [Nat.sub_add_cancel h1, pow_succ']
 
-private lemma evenSide_dyadicHalf_real (k : ℕ) :
+lemma evenSide_dyadicHalf_real (k : ℕ) :
     (evenSide (dyadicHalf k) : ℝ) = (2 : ℝ) ^ (k + 1) := by
   exact_mod_cast evenSide_dyadicHalf_nat k
 
@@ -585,7 +615,7 @@ private lemma cellFillTorus_measurable (n halfL : ℕ) (S : LatSite n halfL → 
           (((PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).measurable).div_const (mesh n)))
   exact (measurable_of_countable S).comp hinner
 
-private lemma G_a_cell_bdd_on_cube (S : Phi4Setup) (n : ℕ) (R : ℝ) :
+private lemma G_a_cell_bdd_on_cube (S : Phi4Data) (n : ℕ) (R : ℝ) :
     ∃ M : ℝ, ∀ x ∈ cube R, |S.G_a_cell n x| ≤ M := by
   have ha : 0 < mesh n := LatticeBasics.mesh_pos n
   let K : ℤ := Nat.ceil (|R| / mesh n) + 2
@@ -626,7 +656,7 @@ private lemma isFiniteMeasure_cube (R : ℝ) : IsFiniteMeasure (volume.restrict 
     · exact lt_of_le_of_lt (measure_mono (fun x hx => hx.trans (by linarith : R ≤ 1)))
         (by rw [Analysis3D.cube_volume zero_le_one]; exact ENNReal.ofReal_lt_top)⟩
 
-private lemma G_a_cell_memLp_cube (S : Phi4Setup) (n : ℕ) (R : ℝ) :
+private lemma G_a_cell_memLp_cube (S : Phi4Data) (n : ℕ) (R : ℝ) :
     MemLp (S.G_a_cell n) 2 (volume.restrict (cube R)) := by
   obtain ⟨M, hM⟩ := G_a_cell_bdd_on_cube S n R
   haveI := isFiniteMeasure_cube R
@@ -634,17 +664,17 @@ private lemma G_a_cell_memLp_cube (S : Phi4Setup) (n : ℕ) (R : ℝ) :
   filter_upwards [ae_restrict_mem (Analysis3D.cube_measurableSet R)] with x hx
   simpa [Real.norm_eq_abs] using hM x hx
 
-private lemma S_cell_memLp_cube (S : Phi4Setup) (n halfL : ℕ) (R : ℝ) :
+private lemma S_cell_memLp_cube (S : Phi4Data) (n halfL : ℕ) (R : ℝ) :
     MemLp (S.S_cell n halfL) 2 (volume.restrict (cube R)) := by
   haveI := isFiniteMeasure_cube R
   refine MemLp.of_bound (cellFillTorus_measurable n halfL (S.S_lat n halfL)).aestronglyMeasurable
     (∑ u : LatSite n halfL, |S.S_lat n halfL u|) (Eventually.of_forall fun x => ?_)
-  simpa [Real.norm_eq_abs, Phi4Setup.S_cell, cellFillTorus] using
+  simpa [Real.norm_eq_abs, Phi4Data.S_cell, cellFillTorus] using
     Finset.single_le_sum (f := fun u => |S.S_lat n halfL u|) (fun _ _ => abs_nonneg _)
       (Finset.mem_univ _)
 
 /-- Uniform bounds on `A_a n R` for `n ≥ 1` and `R ≥ 1` from `ZhaoInputs`. -/
-private lemma A_a_uniform_bounds {S : Phi4Setup} (hZ : ZhaoInputs S)
+private lemma A_a_uniform_bounds {S : Phi4Data} (hZ : ZhaoInputs S)
     {n : ℕ} (hn : 1 ≤ n) {R : ℝ} (hR : 1 ≤ R) :
     0 < S.A_a n R ∧
     (hZ.c_Z / hZ.C_Z) * R ^ (-(3 : ℝ) / 2) ≤ S.A_a n R ∧
@@ -672,7 +702,7 @@ private lemma A_a_uniform_bounds {S : Phi4Setup} (hZ : ZhaoInputs S)
     rw [div_mul_eq_mul_div, le_div_iff₀ hcZ, ← div_eq_mul_inv, le_div_iff₀ hRpos]
     linarith
 
-private lemma G_a_cell_nonneg {S : Phi4Setup} (hZ : ZhaoInputs S) {n : ℕ} (hn : 1 ≤ n) (x : E3) :
+private lemma G_a_cell_nonneg {S : Phi4Data} (hZ : ZhaoInputs S) {n : ℕ} (hn : 1 ≤ n) (x : E3) :
     0 ≤ S.G_a_cell n x := by
   have h1 := ((hZ.comp n hn).1 x).1
   have h2 := (hZ.rough n hn (max (supNorm x) (mesh n)) (max (supNorm x) (mesh n))
@@ -680,7 +710,7 @@ private lemma G_a_cell_nonneg {S : Phi4Setup} (hZ : ZhaoInputs S) {n : ℕ} (hn 
   have := hZ.hc_Z
   nlinarith
 
-private lemma G_a_cell_L2_cube_bound {S : Phi4Setup} (hZ : ZhaoInputs S)
+private lemma G_a_cell_L2_cube_bound {S : Phi4Data} (hZ : ZhaoInputs S)
     {n : ℕ} (hn : 1 ≤ n) {R : ℝ} (hR : 1 ≤ R) :
     ∫ x in cube R, (S.G_a_cell n x) ^ 2 ≤ hZ.C_Z * (hZ.C_Z / hZ.c_Z) ^ 2 * R := by
   have hbub := hZ.bubble n hn R hR
@@ -698,7 +728,7 @@ private lemma G_a_cell_L2_cube_bound {S : Phi4Setup} (hZ : ZhaoInputs S)
     _ = hZ.C_Z * (hZ.C_Z / hZ.c_Z) ^ 2 * R := by field_simp
 
 /-- Uniform bound on `∫ x in cube R, S.S_cell n halfL x` when `R ≤ L / 10`. -/
-private lemma S_cell_cube_integral_bound {S : Phi4Setup} (hZ : ZhaoInputs S)
+private lemma S_cell_cube_integral_bound {S : Phi4Data} (hZ : ZhaoInputs S)
     {n halfL : ℕ} (hn : 1 ≤ n) {R : ℝ} (hR : 1 ≤ R)
     (hRL : R ≤ (evenSide halfL : ℝ) / 10)
     (hdiff : ∀ x : E3, supNorm x ≤ (evenSide halfL : ℝ) / 10 →
@@ -732,7 +762,7 @@ private lemma S_cell_cube_integral_bound {S : Phi4Setup} (hZ : ZhaoInputs S)
     Measure.real_def, Analysis3D.cube_volume hRpos.le,
     ENNReal.toReal_ofReal (by positivity), smul_eq_mul] at hle
   have hG_eq : ∫ x in cube R, S.G_a_cell n x = R ^ 3 * S.A_a n R := by
-    unfold Phi4Setup.A_a cubeAverage
+    unfold Phi4Data.A_a cubeAverage
     rw [← mul_assoc, ← Real.rpow_natCast R 3, ← Real.rpow_add hRpos]
     norm_num
   have hterm1 : R ^ 3 * S.A_a n R ≤ (hZ.C_Z / hZ.c_Z) * R ^ 2 := by
@@ -754,7 +784,7 @@ private lemma S_cell_cube_integral_bound {S : Phi4Setup} (hZ : ZhaoInputs S)
 
 /-- Uniform lattice covariance and `L^{2p}` bound for ANY bounded lattice weight supported
 inside `cube R`, independent of `n` and `halfL`. -/
-private lemma lattice_smear_L2_bound_weight {S : Phi4Setup} (hZ : ZhaoInputs S)
+private lemma lattice_smear_L2_bound_weight {S : Phi4Data} (hZ : ZhaoInputs S)
     {n halfL : ℕ} (hn : 1 ≤ n) {R M : ℝ} (hR : 1 ≤ R) (hM : 0 ≤ M)
     (hRL : 2 * R + 1 ≤ (evenSide halfL : ℝ) / 10)
     (hSnn : ∀ u : LatSite n halfL, 0 ≤ S.S_lat n halfL u)
@@ -831,7 +861,7 @@ private lemma lattice_smear_L2_bound_weight {S : Phi4Setup} (hZ : ZhaoInputs S)
     have hcell_eq : ∀ w ∈ W,
         ∫ x in openCell n halfL w, S.S_cell n halfL x = (mesh n) ^ 3 * S.S_lat n halfL w := by
       intro w _
-      unfold Phi4Setup.S_cell
+      unfold Phi4Data.S_cell
       rw [setIntegral_congr_fun (openCell_measurableSet n halfL w) (fun x hx =>
         openCell_mem_cellFillTorus hx (S.S_lat n halfL)),
         setIntegral_const, Measure.real_def, openCell_volume,
@@ -925,7 +955,7 @@ private lemma lattice_smear_L2_bound_weight {S : Phi4Setup} (hZ : ZhaoInputs S)
       congr 1; refine Finset.sum_congr rfl fun u _ => ?_
       rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun v _ => ?_
-      unfold Phi4Setup.S_lat; ring
+      unfold Phi4Data.S_lat; ring
     rw [hrewrite]
     have hsum_le : ∑ u ∈ U,
         h u * ((mesh n) ^ 3 * ∑ v : LatSite n halfL, h v * S.S_lat n halfL (u - v)) ≤
@@ -960,7 +990,7 @@ private lemma lattice_smear_L2_bound_weight {S : Phi4Setup} (hZ : ZhaoInputs S)
         ring
 
 /-- Uniform `L^{2p}` bound for ANY signed lattice weight `h` with `|h u| ≤ M` supported in `cube R`. -/
-private lemma lattice_smear_L2p_bound_signed {S : Phi4Setup} (hZ : ZhaoInputs S) (hH : HuangInputs S)
+lemma lattice_smear_L2p_bound_signed {S : Phi4Data} (hZ : ZhaoInputs S) (hH : HuangInputs S)
     {n halfL : ℕ} (hn : 1 ≤ n) {R M : ℝ} (hR : 1 ≤ R) (hM : 0 ≤ M)
     (hRL : 2 * R + 1 ≤ (evenSide halfL : ℝ) / 10)
     (hSnn : ∀ u : LatSite n halfL, 0 ≤ S.S_lat n halfL u)
@@ -1075,7 +1105,7 @@ private lemma realTest_abs_le (f : RealTest) (x : E3) :
 
 /-- Riemann-sum approximation of the lattice smeared covariance by the continuum integral
 with `S_cell`. -/
-private lemma lattice_cov_riemann_approx (S : Phi4Setup)
+private lemma lattice_cov_riemann_approx (S : Phi4Data)
     (f h : RealTest) {R : ℝ} (hR : 1 ≤ R)
     (hf_supp : tsupport (f : E3 → ℝ) ⊆ cube R)
     (hh_supp : tsupport (h : E3 → ℝ) ⊆ cube R) :
@@ -1130,7 +1160,7 @@ private lemma lattice_cov_riemann_approx (S : Phi4Setup)
         simp [e]
       simp_rw [hinner]
       exact Finset.sum_comm
-    unfold Phi4Setup.S_lat at hswap ⊢
+    unfold Phi4Data.S_lat at hswap ⊢
     rw [hswap]
     dsimp only [F_lat]
     rw [show (mesh n) ^ 6 = (mesh n) ^ 3 * (mesh n) ^ 3 by ring, mul_assoc]
@@ -1459,7 +1489,7 @@ private lemma lattice_cov_riemann_approx (S : Phi4Setup)
         rw [hFlat_zero w hw, zero_mul]
     rw [hsubW, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ => ?_
-    unfold Phi4Setup.S_cell
+    unfold Phi4Data.S_cell
     rw [setIntegral_congr_fun (openCell_measurableSet n halfL w) (fun z hz => by
       rw [openCell_mem_cellFillTorus hz (S.S_lat n halfL)]),
       setIntegral_const, Measure.real_def, openCell_volume,
@@ -1532,7 +1562,7 @@ private lemma integrable_exp_neg_latticeAction (n halfL : ℕ) (lam b : ℝ) (hl
   exact lt_top_iff_ne_top.mpr htop
 
 /-- Weak mesh transfer at `b_c(n)` to `S.torusLaw k S.mu_c` via `l2_density_convergence`. -/
-private lemma gibbs_density_transfer (S : Phi4Setup) (hG : Goel287Inputs S)
+lemma gibbs_density_transfer (S : Phi4Data) (hG : Goel287Inputs S)
     (k : ℕ) (hk : hG.k_min ≤ k) (d : ℕ) (f : Fin d → RealTest)
     (hsupp : ∀ i, HasCompactSupport (f i : E3 → ℝ) ∧
       tsupport (f i : E3 → ℝ) ⊆ cube ((evenSide (dyadicHalf k) : ℝ) / 4))
@@ -1584,7 +1614,7 @@ private lemma gibbs_density_transfer (S : Phi4Setup) (hG : Goel287Inputs S)
           -latticeAction n hL S.lam (S.b_c n) φ =
           -((S.d_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2 +
             (-latticeAction n hL S.lam (1 + S.mu_c + S.B_a n) φ) := fun φ => by
-        unfold latticeAction Phi4Setup.d_a
+        unfold latticeAction Phi4Data.d_a
         have hsum : (mesh n) ^ 3 * ∑ x : LatSite n hL, (S.lam * (φ x) ^ 4 + (S.b_c n / 2) * (φ x) ^ 2) =
             ((S.b_c n - 1 - S.B_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2 +
               (mesh n) ^ 3 * ∑ x : LatSite n hL,
@@ -1630,7 +1660,7 @@ private lemma gibbs_density_transfer (S : Phi4Setup) (hG : Goel287Inputs S)
         have hact2 : -latticeAction n hL S.lam b' φ =
             2 * (-((S.d_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2) +
               (-latticeAction n hL S.lam (1 + S.mu_c + S.B_a n) φ) := by
-          unfold latticeAction Phi4Setup.d_a b'
+          unfold latticeAction Phi4Data.d_a b'
           have hsum : (mesh n) ^ 3 * ∑ x : LatSite n hL,
               (S.lam * (φ x) ^ 4 + ((2 * S.b_c n - (1 + S.mu_c + S.B_a n)) / 2) * (φ x) ^ 2) =
               2 * (((S.b_c n - 1 - S.B_a n - S.mu_c) / 2) * (mesh n) ^ 3 * ∑ x, (φ x) ^ 2) +
@@ -1816,7 +1846,7 @@ private lemma evalLatPoly_integrable_sq (n halfL : ℕ) (lam b : ℝ) (hlam : 0 
       (fun k : Fin P.terms => P.coeff k * ∏ j : Fin (P.deg k), latticeSmear n halfL (P.tests k j) φ)
 
 /-- Uniform `L²` bound on `evalLatPoly n halfL P` across all large `(n, halfL)`. -/
-private lemma evalLatPoly_L2_uniform_bound (S : Phi4Setup) (hZ : ZhaoInputs S) (hH : HuangInputs S)
+private lemma evalLatPoly_L2_uniform_bound (S : Phi4Data) (hZ : ZhaoInputs S) (hH : HuangInputs S)
     (P : FieldPoly) {R : ℝ} (hR : 1 ≤ R)
     (hsupp : ∀ k j, tsupport (P.tests k j : E3 → ℝ) ⊆ cube R) :
     ∃ C_P : ℝ, 0 ≤ C_P ∧
@@ -2063,7 +2093,7 @@ private lemma poly_moment_transfer (S : Phi4Setup)
       Tendsto (fun m => ∫ t : ℝ, Ψ t ∂(σ_k m)) atTop (𝓝 (∫ t : ℝ, Ψ t ∂σ)) := by
     intro Ψ
     obtain ⟨Φ, hΦ⟩ := hwrap Ψ
-    have hvol := (hG.volume_limit_critical d f (fun idx => (hsupp _ _).1) Φ).comp
+    have hvol := (S.volume_limit_critical d f (fun idx => (hsupp _ _).1) Φ).comp
       (tendsto_add_atTop_nat k₀)
     have hlhs : (fun m => ∫ t : ℝ, Ψ t ∂(σ_k m)) = fun m =>
         ∫ ξ, Φ (fun i => ξ (f i)) ∂(S.torusLaw (m + k₀) S.mu_c).toMeasure := by
@@ -2652,6 +2682,24 @@ private lemma monomialPoly_evalLat (n halfL d : ℕ) (f : Fin d → RealTest) (�
   change ∑ _ : Fin 1, (1 : ℝ) * ∏ j : Fin d, latticeSmear n halfL (f j) φ =
     ∏ j : Fin d, latticeSmear n halfL (f j) φ
   simp
+
+/-- Integrability for arbitrary compact polynomial observables of the critical field. -/
+theorem critical_poly_integrable (S : Phi4Setup) (hZ : ZhaoInputs S)
+    (hH : HuangInputs S) (hG : Goel287Inputs S)
+    (P : FieldPoly) (hsupp : ∀ k j, HasCompactSupport (P.tests k j : E3 → ℝ)) :
+    Integrable P.eval S.criticalLaw.toMeasure := by
+  let I := Σ k : Fin P.terms, Fin (P.deg k)
+  have hc : IsCompact (⋃ i : I, tsupport (P.tests i.1 i.2 : E3 → ℝ)) :=
+    isCompact_iUnion fun i => (hsupp i.1 i.2).isCompact
+  obtain ⟨r, hr⟩ := hc.isBounded.subset_closedBall (0 : E3)
+  have hsub : ∀ k j, tsupport (P.tests k j : E3 → ℝ) ⊆ cube (max 1 r) := by
+    intro k j
+    refine (subset_iUnion (fun i : I => tsupport (P.tests i.1 i.2 : E3 → ℝ)) ⟨k,j⟩).trans ?_
+    exact hr.trans ((Metric.closedBall_subset_closedBall (le_max_right _ _)).trans
+      (Analysis3D.closedBall_subset_cube _))
+  obtain ⟨_, _, _, _, hI, _⟩ := poly_moment_transfer S hZ hH hG P (le_max_left 1 r)
+    (fun k j => ⟨hsupp k j, hsub k j⟩)
+  exact hI
 
 /-- Exact uniform `L^{2p}` bound on `S.criticalLaw` for any compactly supported test `h`
 supported in `cube R` with `∀ x, |h x| ≤ M` (passed from `lattice_smear_L2p_bound_signed`). -/
@@ -3516,7 +3564,7 @@ private lemma exists_weak_L2_limit_G (S : Phi4Setup)
     have h1 := (hweak_G M _ hψ).1.const_mul (r ^ (-3 : ℝ))
     have hcongr_j : ∀ j, r ^ (-3 : ℝ) * ∫ x in cube ((M : ℝ) + 1),
         S.G_a_cell (n_seq j) x * (cube r).indicator (fun _ => (1 : ℝ)) x = S.A_a (n_seq j) r := fun j => by
-      unfold Phi4Setup.A_a cubeAverage
+      unfold Phi4Data.A_a cubeAverage
       congr 1
       have hmul : (fun x => S.G_a_cell (n_seq j) x * (cube r).indicator (fun _ => (1 : ℝ)) x) =
           (cube r).indicator (S.G_a_cell (n_seq j)) := by
@@ -4662,15 +4710,15 @@ private lemma stageC_bounds
 
 /-! ### Block 5: Extension from compact support to all `RealTest` (`SchwartzMap E3 ℝ`) -/
 
-private def stdBump12 : ContDiffBump (0 : E3) := ⟨1, 2, one_pos, one_lt_two⟩
+def stdBump12 : ContDiffBump (0 : E3) := ⟨1, 2, one_pos, one_lt_two⟩
 
-private def stdBump12Test : RealTest :=
+def stdBump12Test : RealTest :=
   stdBump12.hasCompactSupport.toSchwartzMap (stdBump12.contDiff (n := (⊤ : ℕ∞)))
 
-private def cutTest (m : ℕ) (f : RealTest) : RealTest :=
+def cutTest (m : ℕ) (f : RealTest) : RealTest :=
   SchwartzMap.smulLeftCLM ℝ (fun x : E3 => stdBump12Test ((((m : ℝ) + 1)⁻¹) • x)) f
 
-private lemma cutTest_apply (m : ℕ) (f : RealTest) (x : E3) :
+lemma cutTest_apply (m : ℕ) (f : RealTest) (x : E3) :
     cutTest m f x = (stdBump12 : E3 → ℝ) ((((m : ℝ) + 1)⁻¹) • x) * f x := by
   have hne : (((m : ℝ) + 1)⁻¹) ≠ 0 := inv_ne_zero (by positivity)
   have hcs : HasCompactSupport (fun y : E3 => (stdBump12 : E3 → ℝ) ((((m : ℝ) + 1)⁻¹) • y)) :=
@@ -4684,7 +4732,7 @@ private lemma cutTest_apply (m : ℕ) (f : RealTest) (x : E3) :
   rw [SchwartzMap.smulLeftCLM_apply_apply htg]
   rfl
 
-private lemma cutTest_hasCompactSupport (m : ℕ) (f : RealTest) :
+lemma cutTest_hasCompactSupport (m : ℕ) (f : RealTest) :
     HasCompactSupport (cutTest m f : E3 → ℝ) := by
   have hne : (((m : ℝ) + 1)⁻¹) ≠ 0 := inv_ne_zero (by positivity)
   have hcs : HasCompactSupport (fun y : E3 => (stdBump12 : E3 → ℝ) ((((m : ℝ) + 1)⁻¹) • y)) :=
@@ -4694,7 +4742,7 @@ private lemma cutTest_hasCompactSupport (m : ℕ) (f : RealTest) :
   rw [heq]
   exact hcs.mul_right
 
-private lemma cutTest_tsupport_subset (m : ℕ) (f : RealTest) :
+lemma cutTest_tsupport_subset (m : ℕ) (f : RealTest) :
     tsupport (cutTest m f : E3 → ℝ) ⊆ Metric.closedBall (0 : E3) (2 * ((m : ℝ) + 1)) := by
   refine closure_minimal ?_ Metric.isClosed_closedBall
   intro x hx
@@ -4711,7 +4759,7 @@ private lemma cutTest_tsupport_subset (m : ℕ) (f : RealTest) :
   have := mul_le_mul_of_nonneg_left hmem hpos.le
   rwa [← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul, mul_comm ((m : ℝ) + 1) 2] at this
 
-private lemma cutTest_eq_self_of_norm_le {m : ℕ} {f : RealTest} {x : E3}
+lemma cutTest_eq_self_of_norm_le {m : ℕ} {f : RealTest} {x : E3}
     (hx : ‖x‖ ≤ (m : ℝ) + 1) : cutTest m f x = f x := by
   rw [cutTest_apply]
   have hmem : ((((m : ℝ) + 1)⁻¹) • x) ∈ Metric.closedBall (0 : E3) 1 := by
@@ -4721,7 +4769,7 @@ private lemma cutTest_eq_self_of_norm_le {m : ℕ} {f : RealTest} {x : E3}
     exact hx
   rw [stdBump12.one_of_mem_closedBall hmem, one_mul]
 
-private lemma cutTest_tendsto (f : RealTest) :
+lemma cutTest_tendsto (f : RealTest) :
     Tendsto (fun m : ℕ => cutTest m f) atTop (𝓝 f) := by
   have hb0 : stdBump12Test 0 = 1 := stdBump12.eventuallyEq_one.eq_of_nhds
   have hlim : Tendsto (fun m : ℕ => ((m : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
