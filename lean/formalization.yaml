@@ -1,0 +1,230 @@
+version: v0.4
+project:
+  name: >-
+    Strict infrared powers and non-Gaussian limits of the critical 3D continuum quartic field,
+    given five cited preprints and two standard nuclear-space compactness theorems
+  description: >-
+    Partial proof deriving three compared results (Theorem 1.1, Lemma 4.1, and Lemma 4.2) for
+    any setup Phi4Setup (positive coupling lambda > 0, supplying a tempered realization
+    criticalLaw by type) satisfying six explicit named hypothesis structures modeling the
+    critical zero-field continuum three-dimensional quartic scalar field (phi^4_3).
+    (theorem_1_1) Establishes a locally integrable displacement covariance density G (for all
+    Schwartz tests) with 0 < A(r), V_r < infinity, G(x) comparable to A(|x|) a.e., V_r
+    comparable to A(r), strict two-sided infrared power bounds (1.1) c (R/s)^(1+epsilon) <=
+    A(s)/A(R) <= C (R/s)^(3/2-xi) for 1 <= s <= R (and almost-everywhere pointwise decay for
+    |x| >= 1), for each K > 0 a shape-uniform lower bound (3.2) c_K A(r)^2 min(r, 1) on minus
+    half the fourth cumulant for all profiles supported in Q_K, two-sided fourth-cumulant
+    scaling (1.2) comparable to V_r^2 min(r, 1) for all r > 0 and any four smooth compactly
+    supported probability profiles (allowing repetitions and overlaps), tightness of
+    X_r / sqrt(V_r) (r >= 1) on tempered distributions, and strictly negative fourth cumulant on
+    every quadruple of nonzero nonnegative smooth compactly supported tests for every accumulation
+    law as r -> infinity (fourth-moment finiteness is proved in the library and not repeated in
+    Theorem1Conclusion). (lemma_4_1) Establishes Euclidean invariance and reflection positivity
+    across every plane (for real polynomials in smeared fields with compactly supported tests in
+    the open half-space) for criticalLaw and for every accumulation law of X_R / sqrt(A(R)) as
+    R -> infinity. (lemma_4_2) For any function k : R -> R such that k(|x|) represents the
+    covariance density of an accumulation law of X_R / sqrt(A(R)), excludes k(t) = a_0 / t a.e.
+    on (0, b_0) for any a_0, b_0 > 0. Cited estimates of five preprints (Zhao Zenodo 25449305,
+    Goel Zenodo 25627788, Huang Hexagon 2612.02399v2, Goel Zenodo 25645977, Peroni-Weber
+    arXiv:2612.37339v2), two model-independent standard compactness theorems (Minlos-Levy
+    tightness on S'(R^3) and Prokhorov product compactness on S'(R^3) x R), and four stated
+    Section 4 simplifications/derivations in Goel287Inputs (weak torus convergence on S'(R^3)
+    rather than H^-3(T_L^3), the one-shift exponential bound prop_3_2_mass_shift derived in
+    Section 4 from [G, Prop 3.2], a single mass-independent Borel trace map across all real
+    masses, and a globally E(3)-equivariant a.e.-convergent collar approximation family) are
+    named theorem parameters with zero custom Lean axioms. Continuum laws are supplied by type
+    as Borel probability laws on S'(R^3), and counterterms/critical mass are abstract data
+    constrained only by the six hypothesis structures.
+  authors: [Dave Goel]
+  license: All rights reserved
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [math-ph, math.PR]
+  msc2020: [81T08, 82B27, 60K35, 60G60]
+sources:
+- title: "The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25672577
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25672577
+  relationship: formalizes
+  note: >-
+    Preprint (2026; version 1: 10.5281/zenodo.25672578; concept DOI: 10.5281/zenodo.25672577).
+    Theorem and equation numbers follow version 1 of the paper.
+- title: "Double currents and the relaxation trichotomy for dynamical Phi^4_3"
+  authors: [G. Zhao]
+  id: 10.5281/zenodo.25449305
+  type: paper
+  location: https://zenodo.org/records/25449305
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [Z]; supplies ZhaoInputs (Proposition 2 pair comparison, rough
+    powers, bubble bound; (3.12) periodic torus comparison; raw squared-site tree bound (B.2)).
+- title: "2D and above-critical 3D phi^4 theories with any linear term and symmetric 3D Ising have one lightest particle"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25627788
+  type: paper
+  location: https://zenodo.org/records/25627788
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [K]; supplies Goel261KInputs (Proposition 6.1 finite-torus four-row
+    inequality with diagonal contact term 1/(12 lambda) and paired upper bounds) and §6.1 Ising
+    block approximation combined with [H] in HuangInputs.
+- title: "Construction of the three-dimensional Ising conformal field theory"
+  authors: [T. C. Huang]
+  id: "Hexagon:2612.02399v2"
+  type: paper
+  location: https://hexagonmath.org/pdf/2612.02399v2
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [H]; supplies (2.9) Wick/Gaussian even-moment domination combined
+    with [K, §6.1] in HuangInputs.
+- title: "The boundary trace determines the interior law of the 3D quartic quantum field at every mass"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25645977
+  type: paper
+  location: https://zenodo.org/records/25645977
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [G]; supplies Goel287Inputs (Theorem 1.1, Lemma 3.3, Proposition 3.2,
+    Proposition 5.1, §7, Theorem 7.1) and, from Proposition 5.1 and (5.1), the infinite-volume
+    conditional and chart-equivalence fields in PeroniWeberInputs.
+- title: "Ergodicity of the infinite-volume Phi^4_3 dynamics up to the critical temperature"
+  authors: [J. Peroni, H. Weber]
+  id: "arXiv:2612.37339v2"
+  type: paper
+  location: https://arxiv.org/abs/2612.37339v2
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [PW]; supplies high-mass Euclidean invariance (Theorems 1.1 and
+    1.10(i)) and identification of the extension with the atomic embedding (Lemma 1.6, (1.19))
+    in PeroniWeberInputs.
+- title: "Generalized Functions, Volume 4: Applications of Harmonic Analysis"
+  authors: [I. M. Gel'fand, N. Ya. Vilenkin]
+  id: "ISBN:978-0-12-279504-6"
+  type: book
+  relationship: cites
+  note: >-
+    Academic Press (1964), Chapter IV, §2-3 (Bochner-Minlos theorem on nuclear spaces);
+    background for StandardAnalysisInputs.minlos_levy_tight.
+- title: "Processus linéaires, processus généralisés"
+  authors: [X. Fernique]
+  id: "DOI:10.5802/aif.251"
+  type: paper
+  location: https://doi.org/10.5802/aif.251
+  relationship: cites
+  note: >-
+    Annales de l'Institut Fourier 17(1) (1967), Theorem III.6.5 (Lévy continuity and tightness
+    on duals of nuclear Fréchet spaces, including S'(R^3)); supplies StandardAnalysisInputs.minlos_levy_tight.
+- title: "Measure Theory, Volume II"
+  authors: [V. I. Bogachev]
+  id: "DOI:10.1007/978-3-540-34514-5"
+  type: book
+  location: https://doi.org/10.1007/978-3-540-34514-5
+  relationship: cites
+  note: >-
+    Springer (2007), Theorems 8.6.2 and 8.6.7-8.6.8 (Prokhorov compactness and sequential
+    compactness on Lusin/metrizable-compacta spaces, extending Yu. V. Prokhorov, Theory Probab.
+    Appl. 1 (1956), Theorem 1.12), combined with Fernique (1967, Theorem III.6.5) for uniform
+    tightness of weakly convergent sequences on S'(R^3); supplies StandardAnalysisInputs.prokhorov_product.
+mathematics:
+  summary: >-
+    For any setup satisfying the six named hypothesis structures modeling the critical continuum
+    three-dimensional quartic scalar field phi^4_3 (fixed lambda > 0, zero external field), for
+    almost every x with |x| >= 1 the two-point covariance density lies between constant multiples
+    of |x|^-(3/2-xi) and |x|^-(1+epsilon) for some epsilon, xi > 0, with two-sided scale-ratio
+    bounds on cube averages between any 1 <= s <= R. The negative fourth cumulant of four dilated
+    smooth compactly supported probability profiles scales like V_r^2 min(r, 1) at all r > 0, and
+    every variance-normalized infrared accumulation law on tempered distributions is non-Gaussian.
+    Cited preprint estimates, two model-independent standard compactness theorems, four
+    explicitly disclosed Section 4 simplifications/derivations in Goel287Inputs
+    (torus_mesh_weak_limit, prop_3_2_mass_shift, traceMap, collarApprox), and the tempered
+    realization criticalLaw supplied by type in Phi4Setup are assumed here (partial proof).
+status:
+  scope: >-
+    Partial proof deriving Theorem 1.1, Lemma 4.1, and Lemma 4.2 of version 1 of the paper.
+    The proof stages of Sections 2-4 (including joint exponential-tilt identification, collar
+    trace transport, chart local normality transfer, and the exterior DLR equations of the
+    transported critical law) are proved in the library from the six explicit hypothesis
+    structures without custom axioms; assumed as hypotheses are the cited external theorems,
+    two standard nuclear-space compactness theorems, four Section 4 simplifications/derivations
+    in Goel287Inputs (torus_mesh_weak_limit on S'(R^3), the one-shift exponential bound
+    prop_3_2_mass_shift, mass-independent traceMap, and globally E(3)-equivariant collarApprox),
+    and the tempered realization criticalLaw supplied by type in Phi4Setup. Not formalized
+    separately are the explicit counterterm/critical-mass definitions (B_a, C_a, chi_{a,L},
+    mu_c, b_c), construction of the continuum tempered realization from compactly supported
+    tests, the Section 1 prose corollary for two fixed separated averages (Theorem 1.1 proves
+    the almost-everywhere pointwise decay of G(x) for |x| >= 1), and the Section 1 historical
+    comparison remarks. CLAIM_MAP.tsv lists every item.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    models: [Claude, Gemini, ChatGPT]
+    tool_setup: "Written with the help of AI: Claude, Gemini and ChatGPT wrote the Lean files."
+fidelity:
+  divergences: >-
+    Phi4Setup supplies B_a, C_a0, b_c, G_a, mu_c, torusLaw, and criticalLaw as abstract data
+    constrained only by the six hypothesis structures, with torusLaw and criticalLaw typed
+    directly as Borel probability measures on TemperedField = StrongDual R (SchwartzMap E3 R).
+    Bounded open charts, bounded C^2 domains, boundary trace spaces, collar approximations,
+    interior observables, exterior events, and common conditional kernels from Goel [G] are
+    modeled abstractly as fields of Goel287Inputs (Lean does not state that a chart is open or
+    bounded, that a domain is C^2, that the chosen torus contains the chart, that the collar
+    approximations are smears, or that interior and exterior observables live in those regions);
+    mesh_limit_torus is assumed for compactly supported smooth tests in [-L/4, L/4]^3, and
+    torus_mesh_weak_limit also assumes weak mesh convergence and tightness of the zero-extended
+    torus laws on all of TemperedField = S'(R^3) for every real mass (stronger than [G, Prop 3.2]
+    in H^-3(T_L^3)). Goel287Inputs also assumes a globally E(3)-equivariant a.e.-convergent
+    collar approximation family (collarApprox_transport, collarApprox_tendsto_ae, packaging
+    Section 4's transported-approximation step) and a single mass-independent Borel trace map
+    traceMap D across all real masses (derived in Section 4 from cross-mass equivalence). Minlos-Levy tightness on S'(R^3) (for centered laws with finite
+    second moments and a uniform L^1 + L^2 variance bound, with subsequential compactness) and
+    Prokhorov product compactness on S'(R^3) x R (from weakly convergent first marginals to a
+    tight law and an integrable real coordinate with uniformly bounded first absolute moment) are
+    model-independent fields of StandardAnalysisInputs. Two supporting PDE helper files
+    (LaplaceMeanValue.lean and WeylLemmaBall.lean) are adapted from facebookresearch/atlas-lean
+    under their original Apache-2.0 terms (see ../third_party/Apache-2.0.txt). WHAT_TO_READ.md
+    and CLAIM_MAP.tsv describe the main hypotheses; the full list is in Phi4Critical/Model.lean.
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
+alignment:
+  namespace: Phi4Critical.Model
+  statements:
+  - source: >-
+      Theorem 1.1 (Section 1): locally integrable displacement covariance density G (for all
+      Schwartz tests), 0 < A(r), V_r < infinity, G(x) comparable to A(|x|) a.e., V_r comparable
+      to A(r), strict two-sided infrared power bounds (1.1) c (R/s)^(1+epsilon) <= A(s)/A(R) <=
+      C (R/s)^(3/2-xi) for 1 <= s <= R (and pointwise a.e. decay for |x| >= 1), for each K > 0
+      a shape-uniform lower bound (3.2) c_K A(r)^2 min(r, 1) on minus half the fourth cumulant
+      for all profiles supported in Q_K, two-sided fourth-cumulant scaling (1.2) comparable to
+      V_r^2 min(r, 1) for all r > 0 and any four profiles, tightness of X_r / sqrt(V_r) for
+      r >= 1 on tempered distributions, and strictly negative fourth cumulant on every quadruple
+      of nonzero nonnegative smooth compactly supported tests for every accumulation law as
+      r -> infinity. Conditional on ZhaoInputs, Goel261KInputs, HuangInputs, Goel287Inputs,
+      PeroniWeberInputs, and StandardAnalysisInputs.
+    lean: Phi4Critical.Model.theorem_1_1
+    module: RegistryChallenge
+    status: proved
+  - source: >-
+      Lemma 4.1 (Section 4): Euclidean invariance and reflection positivity across every plane
+      (for real polynomials in smeared fields with compactly supported tests in the open
+      half-space) for criticalLaw and for every accumulation law of X_R / sqrt(A(R)) as
+      R -> infinity. Conditional on ZhaoInputs, Goel261KInputs, HuangInputs, Goel287Inputs,
+      PeroniWeberInputs, and StandardAnalysisInputs.
+    lean: Phi4Critical.Model.lemma_4_1
+    module: RegistryChallenge
+    status: proved
+  - source: >-
+      Lemma 4.2 (Section 4): for any function k : R -> R such that k(|x|) represents the
+      covariance density of an accumulation law of X_R / sqrt(A(R)) as R -> infinity, there are
+      no a_0, b_0 > 0 with k(t) = a_0 / t a.e. on (0, b_0). Existence of such a radial density k
+      is proved in the library. Conditional on ZhaoInputs, Goel261KInputs, HuangInputs,
+      Goel287Inputs, PeroniWeberInputs, and StandardAnalysisInputs.
+    lean: Phi4Critical.Model.lemma_4_2
+    module: RegistryChallenge
+    status: proved
