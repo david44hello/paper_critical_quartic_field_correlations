@@ -1,9 +1,9 @@
 # The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out
 
 **Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
-**Version:** `v1` (2026-12-27)  
+**Version:** `v2` (2026-12-27)  
 **Permanent record:** https://mathpreprints.org/PKBXM.FKVCQ  
-**Preprint (Zenodo, v1):** https://doi.org/10.5281/zenodo.25672578  
+**Preprint (Zenodo, v2):** https://doi.org/10.5281/zenodo.25684553  
 **All versions (Zenodo):** https://doi.org/10.5281/zenodo.25672577
 
 ## Abstract
@@ -14,20 +14,22 @@ We study the three-dimensional continuum quartic field (φ⁴₃) at its critica
 
 Lean 4 source: https://github.com/david44hello/paper_critical_quartic_field_correlations/tree/main/lean (checked with `lake comparator` using `nanoda` 0.4.32). **Partial proof.** Lean 4 derives the three compared results of the paper (Theorem 1.1, Lemma 4.1, and Lemma 4.2 — all three conditional, zero unconditional) using only Lean's three standard axioms, with no custom axioms. The results are derived as conditional deductions from explicit inputs passed as theorem parameters for any setup supplying a tempered realization `criticalLaw` by type and satisfying six named hypothesis structures: cited external inputs from five preprints (Zhao, Zenodo 25449305; Goel, Zenodo 25627788; Huang, Hexagon 2612.02399v2; Goel, Zenodo 25645977; and Peroni–Weber, arXiv:2612.37339v2), two model-independent standard nuclear-space compactness theorems (Minlos–Levy tightness on `𝓢'(ℝ³)` and Prokhorov sequential product compactness on `𝓢'(ℝ³) × ℝ`), and four stated Section 4 simplifications/derivations inside `Goel287Inputs`. The cited external theorems and compactness theorems, explicit definitions of `B_a`, `C_a`, `χ_{a,L}`, `μ_c`, and `b_c(a)`, the construction of `criticalLaw` from compactly supported tests, the Section 1 prose corollary for separated averages, and historical comparison remarks are not formalized in Lean. See [lean/README.md](lean/README.md) and the [claim map](lean/CLAIM_MAP.tsv).
 
-Theorem numbers as in version 1 of the paper.
+Theorem numbers as in version 2 of the paper.
 
 ## Contents
 
-- `paper/critical_quartic_field_correlations_v1.pdf`: the paper (v1, 7 pages).
-- `paper/critical_quartic_field_correlations_v1.tex`: its LaTeX source.
+- `paper/critical_quartic_field_correlations_v2.pdf`: the paper (v2, 7 pages).
+- `paper/critical_quartic_field_correlations_v2.tex`: its LaTeX source.
 - `lean/`: the Lean 4 formalization.
-- `third_party/`: required license texts for adapted third-party modules.
+- `third_party/`: required license texts for earlier or third-party material.
 - `SHA256SUMS`: checksums of the files.
+
+Earlier versions remain available at their tags.
 
 ## License
 
 - The paper (`paper/`): Copyright (C) Dave Goel 2026–now. All rights reserved.
-- The Lean 4 files and the documentation of this repository: Copyright (C) Dave Goel 2026–now. All rights reserved.
+- The Lean 4 files and the documentation of this repository: Copyright (C) Dave Goel 2026–now, and for the files of other public libraries in `lean/` their authors, see `NOTICE`. All rights reserved.
 - Earlier public files and adapted portions listed by path or revision in `NOTICE` retain their original Apache-2.0 terms (see `NOTICE` and `third_party/Apache-2.0.txt`).
 
 <!-- TIMESTAMP_PROOFS_START -->
@@ -35,8 +37,8 @@ Theorem numbers as in version 1 of the paper.
 
 Independent RFC 3161 and OpenTimestamps (Bitcoin blockchain) cryptographic timestamp proofs for each public release:
 
-- **`v1-lean`** — [`timestamps/v1-lean/TIMESTAMP_PROOF.md`](timestamps/v1-lean/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1-lean/SHA256SUMS.txt`](timestamps/v1-lean/SHA256SUMS.txt) (32 files: lean/) | RFC 3161 (DigiCert): `2026-12-27 10:57:49 UTC` (verified) | Bitcoin (OpenTimestamps): Pending Bitcoin confirmation (submitted `2026-12-27 10:57 UTC`)
-- **`v1`** — [`timestamps/v1/TIMESTAMP_PROOF.md`](timestamps/v1/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1/SHA256SUMS.txt`](timestamps/v1/SHA256SUMS.txt) (3 files: PDF, TeX source, source archive) | RFC 3161 (DigiCert): `2026-12-27 01:50:19 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #981776** (`2026-12-27 01:58:41 UTC`)
+- **`v1-lean`** — [`timestamps/v1-lean/TIMESTAMP_PROOF.md`](https://github.com/david44hello/paper_critical_quartic_field_correlations/blob/main/timestamps/v1-lean/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1-lean/SHA256SUMS.txt`](https://github.com/david44hello/paper_critical_quartic_field_correlations/blob/main/timestamps/v1-lean/SHA256SUMS.txt) (32 files: lean/) | RFC 3161 (DigiCert): `2026-12-27 10:57:49 UTC` (verified) | Bitcoin (OpenTimestamps): Pending Bitcoin confirmation (submitted `2026-12-27 10:57 UTC`)
+- **`v1`** — [`timestamps/v1/TIMESTAMP_PROOF.md`](https://github.com/david44hello/paper_critical_quartic_field_correlations/blob/main/timestamps/v1/TIMESTAMP_PROOF.md) | signed manifest [`timestamps/v1/SHA256SUMS.txt`](https://github.com/david44hello/paper_critical_quartic_field_correlations/blob/main/timestamps/v1/SHA256SUMS.txt) (3 files: PDF, TeX source, source archive) | RFC 3161 (DigiCert): `2026-12-27 01:50:19 UTC` (verified) | Bitcoin (OpenTimestamps): **Confirmed in Bitcoin block #981776** (`2026-12-27 01:58:41 UTC`)
 
 Each proof certifies its own signed `timestamps/<version>/SHA256SUMS.txt` manifest (distinct from any repository root `SHA256SUMS` file), listing the exact files covered by that release timestamp.
 
