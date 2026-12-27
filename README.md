@@ -10,10 +10,18 @@
 
 We study the three-dimensional continuum quartic field (φ⁴₃) at its critical mass and at zero external field, for every fixed positive coupling. At large distances r, the density of its two-point covariance decays almost everywhere strictly faster than 1/r and strictly slower than 1/r^(3/2). On both sides we gain a positive power, which may depend on the coupling. This follows from two-sided bounds on the ratio of cube averages of the covariance at any two scales 1 ≤ s ≤ R. We also find the order of the fourth cumulant at every scale. For four fixed smooth compactly supported probability profiles dilated to scale r, minus the fourth cumulant of the four averages of the field, divided by the squared variance of one reference average, is comparable to min(r, 1). Hence, when the field is rescaled and normalized to unit variance on a reference profile, every subsequential limit at large scales is non-Gaussian. The proof combines critical lattice estimates with a four-point inequality that retains the local quartic term. To improve on the power 1, we show that no such limit has an exact Coulomb covariance near the origin, by testing the field against three averages near a line segment.
 
+## Lean 4 Verification
+
+Lean 4 source: https://github.com/david44hello/paper_critical_quartic_field_correlations/tree/main/lean (checked with `lake comparator` using `nanoda` 0.4.32). **Partial proof.** Lean 4 derives the three compared results of the paper (Theorem 1.1, Lemma 4.1, and Lemma 4.2 — all three conditional, zero unconditional) using only Lean's three standard axioms, with no custom axioms. The results are derived as conditional deductions from explicit inputs passed as theorem parameters for any setup supplying a tempered realization `criticalLaw` by type and satisfying six named hypothesis structures: cited external inputs from five preprints (Zhao, Zenodo 25449305; Goel, Zenodo 25627788; Huang, Hexagon 2612.02399v2; Goel, Zenodo 25645977; and Peroni–Weber, arXiv:2612.37339v2), two model-independent standard nuclear-space compactness theorems (Minlos–Levy tightness on `𝓢'(ℝ³)` and Prokhorov sequential product compactness on `𝓢'(ℝ³) × ℝ`), and four stated Section 4 simplifications/derivations inside `Goel287Inputs`. The cited external theorems and compactness theorems, explicit definitions of `B_a`, `C_a`, `χ_{a,L}`, `μ_c`, and `b_c(a)`, the construction of `criticalLaw` from compactly supported tests, the Section 1 prose corollary for separated averages, and historical comparison remarks are not formalized in Lean. See [lean/README.md](lean/README.md) and the [claim map](lean/CLAIM_MAP.tsv).
+
+Theorem numbers as in version 1 of the paper.
+
 ## Contents
 
 - `paper/critical_quartic_field_correlations_v1.pdf`: the paper (v1, 7 pages).
 - `paper/critical_quartic_field_correlations_v1.tex`: its LaTeX source.
+- `lean/`: the Lean 4 formalization.
+- `third_party/`: required license texts for adapted third-party modules.
 - `SHA256SUMS`: checksums of the files.
 
 ## License
