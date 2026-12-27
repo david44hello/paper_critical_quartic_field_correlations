@@ -1,0 +1,24 @@
+# The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out
+
+**Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
+**Version:** `v1` (2026-12-27)  
+**Permanent record:** https://mathpreprints.org/PKBXM.FKVCQ  
+**Preprint (Zenodo, v1):** https://doi.org/10.5281/zenodo.25672578  
+**All versions (Zenodo):** https://doi.org/10.5281/zenodo.25672577
+
+## Abstract
+
+We study the three-dimensional continuum quartic field (φ⁴₃) at its critical mass and at zero external field, for every fixed positive coupling. At large distances r, the density of its two-point covariance decays almost everywhere strictly faster than 1/r and strictly slower than 1/r^(3/2). On both sides we gain a positive power, which may depend on the coupling. This follows from two-sided bounds on the ratio of cube averages of the covariance at any two scales 1 ≤ s ≤ R. We also find the order of the fourth cumulant at every scale. For four fixed smooth compactly supported probability profiles dilated to scale r, minus the fourth cumulant of the four averages of the field, divided by the squared variance of one reference average, is comparable to min(r, 1). Hence, when the field is rescaled and normalized to unit variance on a reference profile, every subsequential limit at large scales is non-Gaussian. The proof combines critical lattice estimates with a four-point inequality that retains the local quartic term. To improve on the power 1, we show that no such limit has an exact Coulomb covariance near the origin, by testing the field against three averages near a line segment.
+
+## Contents
+
+- `paper/critical_quartic_field_correlations_v1.pdf`: the paper (v1, 7 pages).
+- `paper/critical_quartic_field_correlations_v1.tex`: its LaTeX source.
+- `SHA256SUMS`: checksums of the files.
+
+## License
+
+- The paper (`paper/`): Copyright (C) Dave Goel 2026–now. All rights reserved.
+
+<!-- TIMESTAMP_PROOFS_START -->
+<!-- TIMESTAMP_PROOFS_END -->

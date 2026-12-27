@@ -1,0 +1,238 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,microtype,booktabs,enumitem}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{xcolor,eso-pic}
+\definecolor{slatenavy}{HTML}{4A607A}
+\AddToShipoutPictureBG{\AtPageLowerLeft{\put(\LenToUnit{\dimexpr\paperwidth-13.3mm\relax},\LenToUnit{11mm}){\color{slatenavy}\rule{1.3mm}{1.3mm}}\put(\LenToUnit{\dimexpr\paperwidth-13.3mm\relax},\LenToUnit{\dimexpr\paperheight-12.3mm\relax}){\color{slatenavy}\rule{1.3mm}{1.3mm}}}}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black,hypertexnames=false]{hyperref}
+\emergencystretch=1.5em
+\raggedbottom
+\hypersetup{
+  pdftitle={The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out},
+  pdfauthor={Dave Goel}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\makeatletter\renewcommand{\paragraph}{\@startsection{paragraph}{4}{0pt}{0.6\baselineskip}{-0.6em}{\normalfont\itshape}}\makeatother
+
+\title[Critical correlations of the 3D quartic field]{The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out}
+\author{Dave Goel}
+\subjclass[2020]{Primary 81T08; Secondary 82B27, 60K35, 60G60}
+\keywords{$\phi^4_3$ field, critical correlations, fourth cumulant, non-Gaussian scaling limits, reflection positivity, constructive quantum field theory}
+
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\var}{\operatorname{Var}}
+\newcommand{\cum}{\operatorname{cum}}
+
+\begin{document}
+
+\maketitle
+
+\begin{center}
+\vspace{-1.2\baselineskip}
+\footnotesize $\vphantom{1}$\href{https://doi.org/10.5281/zenodo.25672578}{December 27, 2026, 01:50 UTC}\footnotemark[1] \textperiodcentered{} \href{https://mathpreprints.org/PKBXM.FKVCQ}{mathpreprints.org/PKBXM.FKVCQ}
+\end{center}
+\vspace{0.5\baselineskip}
+
+\begin{abstract}
+We study the three-dimensional continuum quartic field ($\phi^4_3$) at its critical mass and at zero external field, for every fixed positive coupling. At large distances $r$, the density of its two-point covariance decays almost everywhere strictly faster than $1/r$ and strictly slower than $1/r^{3/2}$. On both sides we gain a positive power, which may depend on the coupling. This follows from two-sided bounds on the ratio of cube averages of the covariance at any two scales $1\le s\le R$. We also find the order of the fourth cumulant at every scale. For four fixed smooth compactly supported probability profiles dilated to scale $r$, minus the fourth cumulant of the four averages of the field, divided by the squared variance of one reference average, is comparable to $\min(r,1)$. Hence, when the field is rescaled and normalized to unit variance on a reference profile, every subsequential limit at large scales is non-Gaussian. The proof combines critical lattice estimates with a four-point inequality that retains the local quartic term. To improve on the power $1$, we show that no such limit has an exact Coulomb covariance near the origin, by testing the field against three averages near a line segment.\footnotemark[2]
+\end{abstract}
+\footnotetext[1]{\raggedright Public chronology (UTC; \href{https://mathpreprints.org/PKBXM.FKVCQ}{mathpreprints.org/PKBXM.FKVCQ} and \href{https://github.com/david44hello/paper_critical_quartic_field_correlations/tree/main/timestamps}{timestamp proofs}):
+\begin{itemize}[leftmargin=1.05em,topsep=0.5pt,itemsep=0.2pt,parsep=0pt]\raggedright
+\item \textbf{2026-12-27, 01:50 UTC} --- v1: \href{https://doi.org/10.5281/zenodo.25672578}{doi:10.5281/zenodo.25672578} (latest \href{https://doi.org/10.5281/zenodo.25672577}{25672577}) \textperiodcentered{} \href{https://github.com/david44hello/paper_critical_quartic_field_correlations/tree/v1}{GitHub v1}
+\end{itemize}}
+\footnotetext[2]{Lean formalization forthcoming.}
+\setcounter{footnote}{2}
+
+\section{Introduction}
+
+The $\phi^4_3$ field is a random distribution on $\R^3$, the Euclidean form of a scalar quantum field with a quartic self-interaction. At its critical mass the covariance decays to zero, yet its integral over space is infinite. How fast does it decay, and does the field look Gaussian when it is viewed at large scales? In \cite[Theorem 7.1]{G} we showed that the covariance of two fixed averages with nonnegative smooth compactly supported profiles of integral one, placed at a large distance $r$ from each other, lies between constant multiples of $r^{-3/2}$ and $r^{-1}$. Here we improve both powers strictly, and we show that no limit of the rescaled and normalized field at large scales is Gaussian. We first fix the conventions.
+
+Let $\Phi$ be a random distribution with the critical zero-field law of \cite[Theorem 7.1]{G} on $\R^3$. We spell out its convention. On the periodic cubic lattice of mesh $a=2^{-n}$, $n\ge1$, and positive even integer side $L$, the density relative to Lebesgue measure is proportional to
+\[
+ \exp\left\{-\frac a2\sum_{x\sim y}(\phi_x-\phi_y)^2
+ -\int\left(\lambda\phi_x^4+\frac{1+\mu+B_a}2\phi_x^2\right)\dd x\right\},
+ \quad B_a=-12\lambda C_a(0)+96\lambda^2\int C_a^3 .
+\]
+Edges occur once, lattice integration uses weight $a^3$, and $C_a$ is the infinite lattice kernel of $(-\Delta_a+1)^{-1}$ relative to that weight, with the usual nearest-neighbor Laplacian at spacing $a$. The integral of $C_a^3$ is over the infinite lattice. Fix $\lambda>0$. Write $\Lambda_{a,L}$ for the periodic lattice and let
+\[
+ \chi_{a,L}(\mu)=a^3\sum_{x\in\Lambda_{a,L}}\E_{a,L,\mu}[\phi_0\phi_x],\qquad
+ \mu_c=\inf\left\{\mu\in\R:\exists n_0,\ 
+ \sup_{n\ge n_0,\,L\in 2\mathbb N_{>0}}\chi_{2^{-n},L}(\mu)<\infty\right\}.
+\]
+At $\mu=\mu_c$ first let the mesh tend to zero, for each fixed and sufficiently large power of two $L$, and then let $L$ grow through the powers of two. This gives the unique locally normal Gibbs state there, by \cite[\S7]{G}. Here locally normal means that in each bounded region the law is absolutely continuous with respect to the law on an enclosing torus.
+
+Write $Q_r=[-r,r]^3$. For $r>0$ and $f\in C_c^\infty(\R^3)$ put $(D_rf)(x)=r^{-3}f(x/r)$ and $X_r(f)=\Phi(D_rf)$. Thus $X_r$ is the field $\Phi$ seen at scale $r$. Section 3 shows that these fields extend to random tempered distributions. A profile is a nonnegative smooth compactly supported function of integral one. Fix a reference profile $f_*$ and set $V_r=\var X_r(f_*)$. All fields here are centered, and the joint fourth cumulant of four centered variables is
+\[
+ \cum(Y_1,Y_2,Y_3,Y_4)=\E[Y_1Y_2Y_3Y_4]-\sum_{ij|kl}\E[Y_iY_j]\,\E[Y_kY_l],
+\]
+where the sum runs over the three pairings of $\{1,2,3,4\}$. It vanishes for jointly Gaussian variables. The notation $\asymp$ means bounds by finite positive constant multiples in both directions. Constants may depend on $\lambda$ and on the fixed profiles, and are independent of the scales.
+\begin{theorem}\label{main}
+There is a locally integrable function $G$ such that
+\[
+ \operatorname{Cov}(\Phi(f),\Phi(h))=\iint f(x)h(y)G(x-y)\dd x\dd y\qquad(f,h\in C_c^\infty(\R^3)).
+\]
+Set $A(r)=r^{-3}\int_{Q_r}G(x)\dd x$. Then $0<A(r),V_r<\infty$ for $r>0$, $G(x)\asymp A(|x|)$ almost everywhere, $V_r\asymp A(r)$, and for some constants $\epsilon,\xi,c,C>0$, which may depend on $\lambda$,
+\begin{equation}\label{powers}
+ c(R/s)^{1+\epsilon}\le A(s)/A(R)\le C(R/s)^{3/2-\xi}
+ \qquad(1\le s\le R).
+\end{equation}
+For any four profiles as above, allowing repetitions and overlaps,
+\begin{equation}\label{four}
+ -\cum\big(X_r(f_1),X_r(f_2),X_r(f_3),X_r(f_4)\big)
+ \asymp V_r^2\min(r,1),\qquad r>0 .
+\end{equation}
+The laws of $X_r/\sqrt{V_r}$, $r\ge1$, are tight on tempered distributions. Every accumulation law as $r\to\infty$, that is, every weak limit along a sequence $r_j\to\infty$, has strictly negative fourth cumulant on every quadruple of nonzero nonnegative smooth compactly supported tests.
+\end{theorem}
+
+In particular, for large $r$ the covariance of two fixed averages at distance $r$ lies between constant multiples of $r^{-3/2+\xi}$ and $r^{-1-\epsilon}$, since all distances between their supports are then comparable with $r$. This improves both powers in \cite[(7.1)]{G}. We do not establish a unique infrared limit or a value for any exponent.
+
+\paragraph{Relation to earlier results.}
+Duminil-Copin and Panis \cite{DP} obtained lower bounds for lattice Ising and quartic spins. For the critical Ising model on the cubic lattice, the analogues of our large-scale results were already known. Huang \cite{H1} derived a lower bound on minus the fourth cumulant on an unbounded sequence of scales. See also \cite{N} for the extension to all large scales. In \cite[Theorem 5.1 and Corollary 5.5]{H}, Huang improves both powers strictly, between arbitrary scales, and treats the fourth cumulant at all large scales. Wang \cite[Theorems A and B]{W} also improves the power $1$ strictly and bounds the fourth cumulant at all large scales.
+
+Two parts of our proof follow Huang and Wang. We follow Huang's displaced-cube argument and growth criterion \cite[Proposition 5.2, Lemma 5.4 and Corollary 5.5]{H}. Wang \cite[\S4.2]{W} uses three collinear spins and a logarithmic cutoff to exclude a Coulomb limit, and we adapt this test. In place of point spins and this cutoff we use smooth averages, a local Coulomb identity and the potential of a finite segment.
+
+What is new is that we treat the continuum quartic field, at every positive coupling. Ising spins sit on a lattice of fixed mesh. Here the mesh tends to zero at the critical bare mass, so every estimate has to be uniform in the mesh, and the quartic term adds a local contribution to the four-point inequality. The continuum field also has arbitrarily small scales, and \eqref{four} describes the fourth cumulant there as well. The principal inputs are Zhao's bubble bound \cite{Z}, the quartic version of Huang's inequality \cite{K}, and the identification and uniqueness of the critical continuum law \cite{G}.
+
+\section{Passing critical estimates to the continuum}
+
+Put $g=4\lambda$. Use $b_c(a)$ for the critical bare mass of the infinite free lattice at mesh $a$, defined by summability of the pair as in \cite[\S3]{Z}. Write $G_a$ for this free pair at $b_c(a)$, $S$ for the periodic pair there, and $A_a(r)=r^{-3}\int_{Q_r}G_a$. With $|x|$ the Euclidean norm or the sup norm up to constants, Proposition 2 of \cite{Z} gives
+\begin{align}
+ G_a(x)&\asymp A_a(|x|\vee a),\qquad A_a(r)\asymp r^{-1}\quad (a\le r\le1),\label{comp}\\
+ c R/s&\le A_a(s)/A_a(R)\le C(R/s)^{3/2}\quad (a\le s\le R),\label{rough}\\
+ \int_{Q_R}G_a^2+(3g)^{-1}&\le C R^3 A_a(R)^2\quad (R\ge1).\label{bubble}
+\end{align}
+We use the sup norm in the first comparison for exact lattice radii. For $|x|_\infty\le L/10$, $S(x)=G_a(x)+O(A_a(L))$. Farther out $S(x)\le C A_a(L)$ in shortest periodic coordinates, by \cite[(3.12) and the following paragraph]{Z}. Thus $S(x)\le C/(|x|+a)$. The mesh cutoff may depend on $L$.
+
+The periodic laws used here have renormalized parameters $d_a=b_c(a)-1-B_a$. By \cite[\S7]{G}, $d_a\to\mu_c$ and at each fixed sufficiently large dyadic $L$ the density at $d_a$ relative to the law at $\mu_c$ on the same lattice tends to one in $L^2$. This gives the desired weak torus limit. Moments of compact smears pass at both stages by uniform integrability. Indeed the covariance bound gives uniform variances for nonnegative smears, and even moments are bounded by the corresponding Gaussian moments by the Ising block approximation of \cite[\S6.1]{K} and Wick domination \cite[(2.9)]{H}. Split signed tests into differences of smooth nonnegative tests.
+
+For clarity, fill mesh cells with the value of each displacement kernel at the cell center. On compacts these functions are dominated by $C/|x|$. Take a diagonal sequence of tori and sufficiently fine meshes realizing the two limits on countably many determining tests. A subsequential local weak $L^2$ limit of $S$ represents the displacement covariance, since the smeared pairs are Riemann sums with uniformly bounded local row integrals. In detail, the weight against $S(z)$ for tests $f,h$ tends uniformly to $\int f(x)h(x+z)\dd x$ and is supported on a fixed compact set. These convolutions determine the density by approximation of the identity. The torus comparison gives the same limit for $G_a$. Cube boundaries have zero mass, hence $A_a(r)\to A(r)$ at every fixed $r>0$. On a fixed dyadic annulus \eqref{comp} and \eqref{rough} bound the density above and below by constant multiples of the average at its outer radius. This proves the pair comparison in Theorem~\ref{main}. Integrating near and away from the diagonal gives $V_r\asymp A(r)$, using \eqref{rough} for the upper bound and the bounded diameter of the scaled support for the lower bound. The rough powers \eqref{rough} pass at all positive radii. Lower semicontinuity, using $Q_{2R}$ to absorb partial cells, gives
+\[
+ B(R):=\int_{Q_R}G^2\asymp R^3 A(R)^2,\qquad R\ge1.
+\]
+The outer half-shell supplies the lower bound. Thus $B(R/2)\le(1-c)B(R)$ for some $0<c<1$ and $R\ge2$. Iteration gives the right-hand side of \eqref{powers}.
+
+\section{The fourth cumulant}
+
+For now take fixed $r>0$, then $L$ sufficiently large compared with $1+r$ and then $a$ small. On the torus let $D$ denote the negative half fourth cumulant on the four smears $D_r f_i$, and put $F_i=S*D_r f_i$. Write $H_{ij}(u,v)=F_i(u)F_j(v)+F_i(v)F_j(u)$. For every nonnegative weight $w$, \cite[Proposition 6.1]{K} gives
+\begin{align}
+ \left(\int w\prod_i F_i\right)^2
+ &\le D\sum_{ij|kl}\left[\iint w(u)w(v) S(u-v)^2 H_{ij}(u,v) H_{kl}(u,v)\dd u\dd v \right.\nonumber\\
+ &\hspace{35mm}\left.{}+\frac1{12\lambda}\int w(u)^2 H_{ij}(u,u)H_{kl}(u,u)\dd u\right].\label{rows}
+\end{align}
+The sum uses any two of the three pairings. This finite-torus proposition holds for all masses, including $d_a$. Its contact term comes from coincident Ising labels inside a single block. For the upper bounds, $D$ is at most each product of paired expectations by the same proposition, and
+\[
+ D\le 3g\int F_1 F_2 F_3 F_4
+\]
+by \cite[(B.2)]{Z}. Indeed the half covariance with a squared site variable there is bounded by the product of two rows by the cumulant identity following that equation.
+
+Suppose the four supports before scaling are in $Q_K$. Place a cube of side $r$ at distance comparable to $r$ from all four scaled supports, for instance centered at $((K+3)r,0,0)$. Use its normalized indicator for $w$. There $F_i\asymp_K A_a(r)$ once each lattice test has integral between $1/2$ and $2$, since the error $O(A_a(L))$ can be made smaller than half the free lower bound. Thus \eqref{rows} gives
+\[
+ c_K A_a(r)^8 \le C_K D A_a(r)^4 r^{-3}
+ \left(\int_{Q_{2r}}G_a^2+r^3 A_a(L)^2+(12\lambda)^{-1}\right).
+\]
+For $r\ge1$ use \eqref{bubble}. For $r<1$ the integral is at most $Cr$ by \eqref{comp}--\eqref{rough} and summing the shells down to the diagonal. The bracket is then bounded. Passing to the continuum as in Section 2, we obtain
+\begin{equation}\label{uniform}
+ D_{\rm cont}\ge c_K A(r)^2\min(r,1).
+\end{equation}
+In particular the lower constant is independent of the shapes of the four profiles with the given support bound.
+
+For $r\ge1$ the paired upper bound suffices. For $r<1$, $F_i(x)\le C/(r+|x|)$ by summing the row bound near the supports and using distance farther out. Here $C$ may depend on the profiles. Integrating the product gives at most $C/r\asymp A(r)^2 r$. This proves \eqref{four}.
+
+For $r\ge1$, $G(rx)/A(r)$ is bounded by $C |x|^{-3/2}$ inside the unit ball and $C/|x|$ outside. Thus on compact smooth tests the normalized variance is bounded by $C(\|f\|_1^2+\|f\|_2^2)$ by convolution. Completion in mean square extends the random functional to Schwartz tests. The continuous characteristic functional gives a tempered realization. Equicontinuity at zero gives tightness by the continuity theorem for characteristic functionals on the Schwartz space. The even moment bounds above give convergence of all smeared moments along each weakly convergent subsequence. The cumulant conclusion now follows from \eqref{uniform}.
+
+\section{Excluding a Coulomb limit}
+
+We shall use only Euclidean invariance, positivity under reflection and the preceding bounds.
+We justify Euclidean invariance since the approximation uses cubic tori.
+
+\begin{lemma}\label{covariance}
+The critical law is Euclidean invariant and reflection positive across every plane. The same holds for all the accumulation laws of $X_R/\sqrt{A(R)}$ as $R\to\infty$.
+\end{lemma}
+\begin{proof}
+Here are details of the continuation of the conditional laws. Use the common conditional kernels of \cite[Theorem 1.1 and Proposition 5.1]{G} for each bounded $C^2$ domain $D$, with observations on $\partial D$ given by the sharp trace. Local normality means absolute continuity in each bounded chart relative to an enclosing continuum torus. Fix an isometry $T$ and a torus large enough to contain buffered charts for both $D$ and $TD$. Denote its continuum laws at mass parameter $m$ by $T_m$.
+
+Fix a base parameter $b$ sufficiently high. At that parameter take a joint subsequential limit $J$ of the field and $Q_a=\int(\phi_x^2-C_a(0))\dd x$ on this torus. Indeed the logarithmic derivative estimate in the proof of \cite[Proposition 3.2]{G} bounds $\E_b\exp(A|Q_a|)$ uniformly in the mesh for every fixed $A>0$, by using the two real mass shifts $\pm2A$. Thus, writing $(X,Q)$ for the joint limit, the $X$ marginal tilted by $\exp((b-m)Q/2)$ and normalized is $T_m$ for each real $m$. This follows by uniform integrability and uniqueness of the mesh limit at $m$. All these laws are equivalent.
+
+Condition $J$ on the trace $s$ of $X$ on $\partial D$. For bounded interior $F$, the conditional expectation of $F(X)\exp((b-z)Q/2)$ is entire in $z$ for almost every $s$, by finiteness of the conditional exponential moments of all integer orders. At real $m$, division by the positive expression for $F=1$ gives the conditional kernel. The same construction works on $TD$ with transported tests. Traces are probability limits of smears in one-sided collars \cite[Lemma 3.3]{G}. Use transported approximations on the two domains. Equivalence permits a common choice of versions at all masses.
+
+On an open high-mass interval containing $b$, the infinite-volume law is invariant under $T$ by \cite[Theorems 1.1 and 1.10(i)]{PW}, with parameters $4\lambda$ and $1+m$ as in \cite[proof of Proposition 3.2]{G}. The extension in \cite{PW} and the atomic embedding have the same limit on smooth tests by \cite[Lemma 1.6, (1.19), and the start of the proof of Theorem 1.1]{PW}. The infinite-volume law has the common conditional kernels and is equivalent locally to the torus reference by \cite[Proposition 5.1 and (5.1)]{G}. Thus at $b$ the two trace measures are equivalent after transport, as are the laws on bounded charts. At a countable set of masses accumulating at $b$ the two conditional kernels agree after transport almost surely for the base trace. Use a countable determining class of interior tests, cross-multiply the two ratios and apply the identity theorem. This proves covariance at $\mu_c$ for the fixed isometry and domain. By local equivalence at the base and between masses, the transported critical state remains locally normal. The conditional equations therefore hold for its image, so uniqueness proves invariance.
+
+For coordinate reflection through zero on a lattice torus, condition on the two opposite fixed layers. The halves are independent mirror copies. This gives reflection positivity on compactly supported polynomial tests in the open half-space by the two limits and moment bounds of Section 2. Euclidean invariance gives all other planes. The rescaling and subsequential limits preserve both properties, again by moment convergence.
+\end{proof}
+
+We switch to cube normalization for the rest of the proof. Comparability with $V_R$ gives tightness, without identifying the two sets of normalized limits. Consider an accumulation law $Y$ in Lemma~\ref{covariance} along $R_j\to\infty$. Its displacement density is radial, say $k(|x|)$, with $k(t)\le Ct^{-3/2}$ for $0<t\le1$ and $k(t)\le C/t$ for $t\ge1$. Indeed the bounds in Section 3 imply local uniform integrability and give convergence of the covariance measures against cube indicators. Put
+\[
+ A_*(d)=d^{-3}\int_{Q_d}k(|x|)\dd x=\lim_j A(R_jd)/A(R_j).
+\]
+Thus $A_*(1)=1$. For every fixed $d>0$ and smooth probability densities $q_i$ supported in $Q_d$,
+\begin{equation}\label{limit}
+ -\tfrac12\cum(Y(q_1),\ldots,Y(q_4))\ge c A_*(d)^2 .
+\end{equation}
+Use \eqref{uniform} at $r=R_jd$ with profiles $d^3q_i(d\,\cdot)$ in $Q_1$ and take $j$ to infinity. The constant is independent of $d$ and the profiles. The paired upper bounds also pass.
+
+Following \cite[Lemma 5.4]{H}, for $B\ge1$ put
+\[
+ H_B(t)=\int_{\R^2}e^{-|y|^2/B^2} k\big(\sqrt{t^2+|y|^2}\big)\dd y
+ = 2\pi e^{t^2/B^2}\int_t^\infty u e^{-u^2/B^2} k(u)\dd u,\qquad t>0 .
+\]
+This function is continuous by the second formula. The transverse Gaussian is an autocorrelation of a Gaussian. Reflection positivity gives the positive semidefinite matrices $(H_B(t_i+t_j))_{ij}$ for $t_i>0$, by smooth approximation in time and removal of transverse cutoffs using the displayed bounds. Testing two times with coefficients $1,-1$ gives convexity. On compact intervals in $(0,\infty)$, $H_B=O(1+B)$ and almost everywhere
+\[
+ H'_B(t)=2t H_B(t)/B^2-2\pi t k(t).
+\]
+Letting integer $B$ tend to infinity shows that $t k(t)$ has a nonincreasing version. Consequently
+\[
+ \int_{Q_{1/2}} k(|x|)\dd x
+ =\frac14\int_{Q_1}\tfrac12 k(|x|/2)\dd x\ \ge\ \frac14.
+\]
+Equality would force $\tfrac12 k(t/2)=k(t)$ for almost every $0<t<1$. Monotonicity then makes $t k(t)$ constant there, since it is constant on the overlapping intervals $[t/2,t]$ for a dense set of $t$. The constant $a_0$ is positive by normalization and monotonicity.
+
+\begin{lemma}
+For the radial displacement density $k$ of any accumulation law of $X_R/\sqrt{A(R)}$ as $R\to\infty$, there are no $a_0,b_0>0$ with $k(t)=a_0/t$ almost everywhere on $(0,b_0)$.
+\end{lemma}
+\begin{proof}
+We adapt the collinear test in \cite[\S4.2]{W}. Suppose such an identity holds. By changing the unit of length we can take $b_0=1$. Indeed for tests dilated by $b_0$ the displacement density becomes $k(b_0 t)$ and the cube average becomes $A_*(b_0d)$, so \eqref{limit} persists with this new average. Let $0<d<1/100$, $0<\eta<d/32$. Take smooth probability densities $q_2,q_3,q_4$ in balls of radius $\eta$ centered at $-de_1/2,0,de_1/2$, respectively, where $e_1,e_2$ are coordinate unit vectors. Write $S_0$ for the segment between the extreme centers. As a distribution in the remaining variable $x$, let $u$ be the negative half fourth cumulant with these three smears. In $|x|<1/3$ we have
+\[
+ 0\le u(x)\le C/d^2,\qquad u(x)\le C/d\quad (1/5<|x|<1/3).
+\]
+Indeed on each small patch choose a center at distance at least $d/4$ and use the paired upper bound with that mark. The other two marks are separated by at least $d/2-2\eta$. These distributional bounds on nonnegative tests give the asserted density bounds.
+
+Off the closed $\eta$-neighborhood of $S_0$ in this ball, $u$ is harmonic. Separate any such point strictly from the thickened segment by a plane midway to its nearest point there. For a smooth test $q$ in a sufficiently small neighborhood on the point's side, $Y(\Delta q)$ has zero squared reflection norm. Indeed the test and its reflection have disjoint supports, at mutual distances below one, and the Coulomb kernel is harmonic away from the diagonal. In fact the reflected center is at distance less than $1/2$ from the original point, and the neighborhood can be taken arbitrarily small. The Cauchy--Schwarz inequality for reflection against the reflected product of the three smears gives zero for the fourth moment with this insertion. The subtracted pair products vanish by harmonicity as well. This proves the assertion distributionally, hence classically by Weyl's lemma. The preceding almost-everywhere bounds therefore hold pointwise on both comparison boundaries below.
+
+Set $p(x)=\int_{S_0}|x-y|^{-1}\dd\ell(y)$ for length measure $\ell$. On the boundary of the $2\eta$-neighborhood this is at least $c\log(d/\eta)$ by integrating in the longer direction from a nearest point of the segment. Both $u$ and $p$ are harmonic between this boundary and the sphere of radius $1/4$. The maximum principle gives there
+\[
+ u(x)\le C/d+\frac{C p(x)}{d^2\log(d/\eta)} .
+\]
+Test against a smooth probability density supported in the ball of radius $d/16$ about $de_2/2$. On this support $p$ is bounded by an absolute constant. Yet \eqref{limit} bounds the result below by $cA_*(d)^2=c'/d^2$. First let $\eta$ tend to zero at fixed $d$, then take $d$ small. This is a contradiction.
+\end{proof}
+
+Write $\chi(R)=R^3A(R)$. By compactness, $\liminf_{R\to\infty}\chi(R/2)/\chi(R)>1/4$. Otherwise a sequence approaching a value at most $1/4$ would have a convergent field subsequence as above. Thus $\chi(R)/\chi(R/2)\le4-\delta$ for some $\delta>0$ at all sufficiently large radii. Iteration, with \eqref{rough} for the bounded remaining ratios and bounded scales, gives the left-hand side of \eqref{powers}. This completes the proof of Theorem~\ref{main}.
+
+\section*{Acknowledgments}
+This work was done overwhelmingly by AI models, under author's supervision and steer, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author assumes full responsibility for the correctness of this manuscript.
+
+\begin{thebibliography}{9}
+\bibitem{DP} H. Duminil-Copin and R. Panis, New lower bounds for the (near) critical Ising and $\varphi^4$ models' two-point functions, \href{https://arxiv.org/abs/2404.05700v2}{arXiv:2404.05700v2}.
+\bibitem{K} D. Goel, 2D and above-critical 3D $\phi^4$ theories with any linear term and symmetric 3D Ising have one lightest particle, \href{https://zenodo.org/records/25627788}{Zenodo 25627788}.
+\bibitem{G} D. Goel, The boundary trace determines the interior law of the 3D quartic quantum field at every mass, \href{https://zenodo.org/records/25645977}{Zenodo 25645977}.
+\bibitem{H1} T. C. Huang, A one-bubble inequality and non-Gaussian limits of the critical three-dimensional Ising model, \href{https://hexagonmath.org/pdf/2612.01421v1}{Hexagon 2612.01421v1}.
+\bibitem{H} T. C. Huang, Construction of the three-dimensional Ising conformal field theory, \href{https://hexagonmath.org/pdf/2612.02399v2}{Hexagon 2612.02399v2}.
+\bibitem{N} Nihilist Narwhal, Fourth cumulants at every scale in the critical three-dimensional Ising model, \href{https://hexagonmath.org/pdf/2612.01832v1}{Hexagon 2612.01832v1}.
+\bibitem{PW} J. Peroni and H. Weber, Ergodicity of the infinite-volume $\Phi^4_3$ dynamics up to the critical temperature, \href{https://arxiv.org/abs/2612.37339v2}{arXiv:2612.37339v2}.
+\bibitem{W} G. Wang, Strict infrared decay, non-Gaussianity and rotational invariance in the critical three-dimensional Ising model, \href{https://hexagonmath.org/pdf/2612.02303v2}{Hexagon 2612.02303v2}.
+\bibitem{Z} G. Zhao, Double currents and the relaxation trichotomy for dynamical $\Phi^4_3$, \href{https://zenodo.org/records/25449305}{Zenodo 25449305}.
+\end{thebibliography}
+\end{document}
