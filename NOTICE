@@ -1,0 +1,11 @@
+THIRD-PARTY NOTICES
+
+Copyright (C) Dave Goel 2026–now. Our own Lean sources and their documentation are licensed under CC-BY-NC-SA-4.0; see `LICENSE`.
+
+This repository includes two supporting Lean 4 modules adapted from upstream open-source work:
+
+lean/Phi4Critical/Proofs/LaplaceMeanValue.lean
+Adapted from `facebookresearch/atlas-lean` (`https://github.com/facebookresearch/atlas-lean`, Copyright Meta Platforms, Inc. and affiliates, released under Apache License, Version 2.0). Modified by placing in namespace `Phi4Critical.Proofs.PDE.LaplaceMeanValueWanted` and updating the module header and imports for Lean v4.37.1 / Mathlib v4.37.1. The full original Apache-2.0 terms are preserved in `third_party/Apache-2.0.txt`.
+
+lean/Phi4Critical/Proofs/WeylLemmaBall.lean
+Adapted from `facebookresearch/atlas-lean` (`https://github.com/facebookresearch/atlas-lean`, Copyright 2026 ATLAS Formalization Project, released under Apache License, Version 2.0). Modified by placing in namespace `Phi4Critical.Proofs.PDE.WeylLemmaBall` and updating the `LaplaceMeanValue` import path and module header for Lean v4.37.1 / Mathlib v4.37.1. The full original Apache-2.0 terms are preserved in `third_party/Apache-2.0.txt`.

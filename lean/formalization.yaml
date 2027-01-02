@@ -1,0 +1,240 @@
+version: v0.4
+project:
+  name: >-
+    Strict infrared powers and non-Gaussian limits of the critical 3D continuum quartic field,
+    given five cited preprints and two standard nuclear-space compactness theorems
+  description: >-
+    Conditional proofs of Theorem 1.1, Lemma 4.1 and Lemma 4.2 of version 2.
+    A profile is a nonnegative smooth compactly supported function of integral
+    one. A dilation is D_r f(x) = r^(-3) f(x/r) and X_r(f) is the field
+    evaluated on D_r f. Write Q_r = [-r,r]^3 and A(r) = r^(-3) times the
+    integral of the covariance density on Q_r. Theorem 1.1 fixes a reference
+    profile f_* and uses V_r = Var(X_r(f_*)). Starting from the lattice
+    and torus data in Phi4Data with positive coupling, each result includes
+    existence and uniqueness of the tempered realization of the compact-test
+    critical volume limits. Theorem 1.1 proves the strict infrared powers
+    (1.1) for 1 <= s <= R, pointwise decay almost everywhere for norm(x) >= 1
+    and comparison of cube averages with reference variances. At every r > 0
+    it gives (1.2) for four profiles, with profile-dependent constants, and
+    the lower bound (3.2) uniform for all four supports in a fixed Q_K, K > 0.
+    The variance-normalized laws for r >= 1 are tight. At least one limit
+    exists at diverging scales, and each such limit has finite fourth moments
+    on compact smooth tests and strictly negative fourth cumulant on every
+    quadruple of nonzero nonnegative compact smooth tests. Lemma 4.1 proves
+    Euclidean invariance and reflection positivity across every plane for
+    real polynomials in smears with compact support inside the open half-space.
+    It includes integrability of the reflection products. For each accumulation
+    law of X_R / sqrt(A(R)), Lemma 4.2 provides a radial density on compact
+    smooth tests. No such density equals a/t almost everywhere on (0,b) with
+    a and b strictly positive. Both lemmas use
+    cube-average normalization for accumulation laws. Theorem 1.1 also gives
+    the radial conclusion for variance-normalized limits. The inputs include
+    the two scalar characteristic-function limits and the mesh error estimate
+    in the high-mass regime, plus fixed-mass conditional equations.
+  authors: [Dave Goel]
+  license: CC-BY-NC-SA-4.0
+  responsible_maintainers: [Dave Goel]
+classification:
+  arxiv: [math-ph, math.PR]
+  msc2020: [81T08, 82B27, 60K35, 60G60]
+sources:
+- title: "The Critical 3D Quartic Quantum Field Never Becomes Gaussian, However Far You Zoom Out"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25672577
+  type: paper
+  location: https://doi.org/10.5281/zenodo.25672577
+  relationship: formalizes
+  note: >-
+    Version 2 of the paper, DOI 10.5281/zenodo.25684553, supplies the theorem
+    and equation numbers. The concept DOI links all editions.
+- title: "Double currents and the relaxation trichotomy for dynamical Phi^4_3"
+  authors: [G. Zhao]
+  id: 10.5281/zenodo.25449305
+  type: paper
+  location: https://zenodo.org/records/25449305
+  relationship: cites
+  note: >-
+    Preprint (2026). [Z] Proposition 2 for lattice sums,
+    (3.12) and the following paragraph for comparisons and nonnegativity
+    of the periodic pair on large even tori with sufficiently fine mesh
+    depending on the side, and (B.2) for the squared-site tree bound
+    with nonnegative weights at the critical bare mass.
+- title: "2D and above-critical 3D phi^4 theories with any linear term and symmetric 3D Ising have one lightest particle"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25627788
+  type: paper
+  location: https://zenodo.org/records/25627788
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [K]; supplies Goel261KInputs (Proposition 6.1 finite-torus four-row
+    inequality for nonnegative weights with quartic coupling lambda and
+    diagonal contact term 1/(12 lambda), nonnegativity and paired upper
+    bounds for minus half the fourth cumulant) and §6.1 Ising
+    block approximation combined with [H] in HuangInputs.
+- title: "Construction of the three-dimensional Ising conformal field theory"
+  authors: [T. C. Huang]
+  id: "Hexagon:2612.02399v2"
+  type: paper
+  location: https://hexagonmath.org/pdf/2612.02399v2
+  relationship: cites
+  note: >-
+    Preprint (2026). Equation (2.9) gives Wick domination for the ferromagnetic
+    Ising blocks. The proof takes their moment limits from [K, §6.1].
+- title: "The boundary trace determines the interior law of the 3D quartic quantum field at every mass"
+  authors: [Dave Goel]
+  id: 10.5281/zenodo.25645977
+  type: paper
+  location: https://zenodo.org/records/25645977
+  relationship: cites
+  note: >-
+    Preprint (2026), cited as [G]; supplies Goel287Inputs (Theorem 1.1, Lemma 3.3, Proposition 3.2,
+    Proposition 5.1, §7 and Theorem 7.1). Proposition 5.1, (5.1) and §7
+    supply the infinite-volume conditional equation, chart equivalence and
+    the atomic character limit in PeroniWeberInputs.
+- title: "Ergodicity of the infinite-volume Phi^4_3 dynamics up to the critical temperature"
+  authors: [J. Peroni, H. Weber]
+  id: "arXiv:2612.37339v2"
+  type: paper
+  location: https://arxiv.org/abs/2612.37339v2
+  relationship: cites
+  note: >-
+    Preprint (2026). Theorems 1.1 and 1.10(i) give invariance on the
+    interval m_PW < m < m_PW + 3. Lemma 1.6,
+    (1.19), and the first paragraph of the proof of Theorem 1.1 give
+    the decaying mesh error for the two scalar characters. The two respective
+    limits are inputs. Lean proves equality of the field laws on this interval.
+- title: "Generalized Functions, Volume 4: Applications of Harmonic Analysis"
+  authors: [I. M. Gel'fand, N. Ya. Vilenkin]
+  id: "ISBN:978-0-12-279504-6"
+  type: book
+  relationship: cites
+  note: >-
+    Academic Press (1964), Chapter IV, §2-3 (Bochner-Minlos theorem on nuclear spaces);
+    background for StandardAnalysisInputs.minlos_levy.
+- title: "Processus linéaires, processus généralisés"
+  authors: [X. Fernique]
+  id: "DOI:10.5802/aif.251"
+  type: paper
+  location: https://doi.org/10.5802/aif.251
+  relationship: cites
+  note: >-
+    Annales de l'Institut Fourier 17(1) (1967), Theorem III.6.5 (Lévy continuity and tightness
+    on duals of nuclear Fréchet spaces, including S'(R^3)); supplies StandardAnalysisInputs.minlos_levy.
+- title: "Measure Theory, Volume II"
+  authors: [V. I. Bogachev]
+  id: "DOI:10.1007/978-3-540-34514-5"
+  type: book
+  location: https://doi.org/10.1007/978-3-540-34514-5
+  relationship: cites
+  note: >-
+    Springer (2007), Theorems 8.6.2 and 8.6.7-8.6.8 (Prokhorov compactness and sequential
+    compactness on Lusin/metrizable-compacta spaces, extending Yu. V. Prokhorov, Theory Probab.
+    Appl. 1 (1956), Theorem 1.12), combined with Fernique (1967, Theorem III.6.5) for uniform
+    tightness of weakly convergent sequences on S'(R^3); supplies StandardAnalysisInputs.prokhorov_product.
+mathematics:
+  summary: >-
+    For any setup satisfying the six named hypothesis structures modeling the critical continuum
+    three-dimensional quartic scalar field phi^4_3 (fixed lambda > 0, zero external field), for
+    almost every x with |x| >= 1 the two-point covariance density lies between constant multiples
+    of |x|^-(3/2-xi) and |x|^-(1+epsilon) for some epsilon, xi > 0, with two-sided scale-ratio
+    bounds on cube averages between any 1 <= s <= R. The negative fourth cumulant of four dilated
+    smooth compactly supported probability profiles scales like V_r^2 min(r, 1) at all r > 0, and
+    each variance-normalized infrared limit has strictly negative fourth cumulant
+    for nonzero nonnegative compact smooth tests. This is the criterion for
+    non-Gaussianity used here. The Gaussian moment identity is not formalized.
+    All three statements use the six inputs listed below. The variance uses
+    a fixed reference profile and the scale constants for (1.2) can depend
+    on the profiles.
+status:
+  scope: >-
+    The three main results are proved given ZhaoSiteInputs, Goel261KInputs,
+    HuangInputs, Goel287Inputs, PeroniWeberInputs and StandardAnalysisInputs.
+    Lean constructs the critical law using expanding cutoffs and local limits,
+    derives the cell estimates including the boundary factors from lattice
+    sums, proves determination by compact observations, passes the Ising block
+    bounds to the lattice law and derives exponential moments from the
+    log derivative in [G]. The continuation conditions on the bounded outer
+    collar using the trace at each mass separately. The counterterm and
+    critical-mass formulas, a separate prose corollary for two fixed separated
+    averages and historical comparisons are outside the formalization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+automation:
+  methods:
+  - method: agent
+    models: [Gemini, ChatGPT]
+    tool_setup: "Gemini and ChatGPT wrote the Lean files."
+fidelity:
+  divergences: >-
+    Phi4Data leaves the counterterms, free critical pair, mass parameters
+    and torus laws abstract. The inputs tie the torus laws to the lattice
+    for k >= k_min. PeroniWeberInputs contains the two high-mass laws. The six input structures constrain the model without proving
+    their joint realization from physical constants. TorusFrame abstracts
+    the test space, Polish dual, point functionals and continuous map used
+    for periodization. The central chart identity is required, while no full
+    Fourier or periodization formula is imposed. The Ising block moments
+    are abstract sequences subject to the moment limits and eventual Wick
+    domination. The chart, domain, collar, trace, test and kernel parameters
+    carry measurability, transport, enclosure indices, bounds and conditional
+    equations. Their geometric interpretations as bounded open charts and
+    C^2 domains are outside the formal definitions. Local volume limits and
+    the conclusion of Gibbs uniqueness are on compact tests. Local normality,
+    conditional equations and local equivalence use the chart and exterior
+    events. Only the collar is used for torus conditioning. The character
+    limits, mesh error and invariance are assumed for m_PW < m < m_PW + 3.
+    The atomic and extended characters use the same explicit Gibbs measure.
+    The measurable extension smear is supplied. Its characteristic expectation
+    at frequency one and that of the atomic smear have prescribed limits.
+    The expected absolute difference of the characters has the bound in [PW].
+    The real log derivative bound and the local limits come from
+    proofs in [G]. The standard analytical inputs are Minlos-Levy tightness
+    with subsequence extraction on the strong Schwartz dual and Prokhorov
+    product compactness with tight limiting field marginal. The two PDE
+    modules LaplaceMeanValue.lean and WeylLemmaBall.lean adapt work from
+    facebookresearch/atlas-lean under Apache-2.0. See THIRD_PARTY.md.
+review:
+  status: agent-reviewed
+  reviewers: [Claude]
+  notes: "Claude compared each Lean statement in this entry with the paper. Lean's kernel and lake comparator checked the proofs."
+alignment:
+  namespace: Phi4Critical.Model
+  statements:
+  - source: >-
+      Theorem 1.1 (Section 1): locally integrable displacement covariance density G (for all
+      Schwartz tests), 0 < A(r), V_r < infinity, G(x) comparable to A(|x|) a.e., V_r comparable
+      to A(r), strict two-sided infrared power bounds (1.1) c (R/s)^(1+epsilon) <= A(s)/A(R) <=
+      C (R/s)^(3/2-xi) for 1 <= s <= R (and pointwise a.e. decay for |x| >= 1), for each K > 0
+      a shape-uniform lower bound (3.2) c_K A(r)^2 min(r, 1) on minus half the fourth cumulant
+      for all profiles supported in Q_K, two-sided fourth-cumulant scaling (1.2) comparable to
+      V_r^2 min(r, 1) for all r > 0 and any four profiles, tightness of X_r / sqrt(V_r) for
+      r >= 1 on tempered distributions, existence of an accumulation law, fourth moment
+      finiteness on compact tests, and strictly negative fourth cumulant on every quadruple
+      of nonzero nonnegative smooth compactly supported tests for every accumulation law as
+      r -> infinity. The critical law is centered. Each variance-normalized
+      accumulation law has a radial density on compact smooth tests, and no such
+      density equals a/t almost everywhere on (0,b) with a and b positive. Conditional on a reference profile,
+      ZhaoSiteInputs, Goel261KInputs, HuangInputs, Goel287Inputs, PeroniWeberInputs and
+      StandardAnalysisInputs.
+    lean: Phi4Critical.Model.theorem_1_1
+    module: RegistryChallenge
+    status: proved
+  - source: >-
+      Lemma 4.1 (Section 4): Euclidean invariance and reflection positivity across every plane
+      (for real polynomials in smeared fields with compactly supported smooth tests in the open
+      half-space) for the unique critical law and every accumulation law of
+      X_R / sqrt(A(R)) as R -> infinity. The reflection products are integrable. Conditional on ZhaoSiteInputs, Goel261KInputs, HuangInputs, Goel287Inputs,
+      PeroniWeberInputs, and StandardAnalysisInputs.
+    lean: Phi4Critical.Model.lemma_4_1
+    module: RegistryChallenge
+    status: proved
+  - source: >-
+      Lemma 4.2 (Section 4): for any function k : R -> R such that k(|x|) represents the
+      covariance density of an accumulation law of X_R / sqrt(A(R)) as R -> infinity, there are
+      no a_0, b_0 > 0 with k(t) = a_0 / t a.e. on (0, b_0). Existence of such a radial density k
+      and exclusion for any radial density on compact tests are included in the statement.
+      Conditional on ZhaoSiteInputs, Goel261KInputs, HuangInputs,
+      Goel287Inputs, PeroniWeberInputs, and StandardAnalysisInputs.
+    lean: Phi4Critical.Model.lemma_4_2
+    module: RegistryChallenge
+    status: proved
